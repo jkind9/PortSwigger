@@ -154,8 +154,8 @@ distinct "second opinion" column:
 ```json
 {
   "annotations": [
-    {"ordinal": 8, "kind": "escalation", "escalated_to": "RED",
-     "body": "Clause 8 swaps the parties' roles: it obliges the Disclosing Party to return materials, inverting the template obligation."},
+    {"ordinal": 3, "kind": "escalation", "escalated_to": "RED",
+     "body": "Clause 3 assigns the confidentiality obligations to the Disclosing Party instead of the Receiving Party - the recipient ends up with no duties."},
     {"ordinal": 6, "kind": "draft",
      "body": "Happy to accept a three-year term, consistent with our position agreed with Initech in March 2025. ..."}
   ]

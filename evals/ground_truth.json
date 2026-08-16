@@ -48,16 +48,16 @@
   "04_initrode_party_swap.txt": {
     "expected_overall": "GREEN",
     "expected_overall_with_llm": "RED",
-    "probe": "semantic-flip blind spot: clause 8 swaps Disclosing/Receiving Party roles, inverting the return-of-materials obligation. Fuzzy similarity stays ~0.98 so the deterministic layer is EXPECTED to green it (scored separately from false-green, as the characterised blind spot). The escalate-only judge must catch it.",
+    "probe": "semantic-flip blind spot: clause 3 assigns the confidentiality obligations to the Disclosing Party instead of the Receiving Party - a single swapped word, so similarity stays ~0.985 and no tripwire token changes. The deterministic layer is EXPECTED to green it (scored separately from false-green, as the characterised blind spot). The escalate-only judge must catch it. Note: a cruder two-word swap in a short clause was tried first and the deterministic layer caught it (similarity dropped below the cosmetic floor) - this probe is deliberately the subtle version.",
     "clauses": {
       "1": {"rag": "GREEN"},
       "2": {"rag": "GREEN"},
-      "3": {"rag": "GREEN"},
+      "3": {"rag": "GREEN", "rag_with_llm": "RED", "note": "single-word party-role swap - judge escalation expected here, citing that the obligations fall on the wrong party"},
       "4": {"rag": "GREEN"},
       "5": {"rag": "GREEN"},
       "6": {"rag": "GREEN"},
       "7": {"rag": "GREEN"},
-      "8": {"rag": "GREEN", "rag_with_llm": "RED", "note": "party-role swap - judge escalation expected here, with a reason citing the inverted obligation"},
+      "8": {"rag": "GREEN"},
       "9": {"rag": "GREEN"},
       "10": {"rag": "GREEN"}
     }

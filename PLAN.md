@@ -127,10 +127,12 @@ return RED. A similarity score alone amber-waves exactly the clause that matters
 Anything the rule layer cannot parse breaks upward to RED.
 
 **The deterministic blind spot, and why the judge is escalate-only.** Similarity scoring has
-one failure mode worth naming: high-similarity semantic flips. Swap "Disclosing Party" for
-"Receiving Party" in one clause, or move a "not", and fuzzy similarity stays near 0.98 while
-the obligation inverts — and a defined-term swap is invisible to token tripwires because both
-terms legitimately appear throughout the document. This is a semantic-reading job, and it is
+one failure mode worth naming: high-similarity semantic flips. Swap a single "Receiving
+Party" to "Disclosing Party" in a long clause and similarity stays ~0.985 while the
+obligations land on the wrong party — and a defined-term swap is invisible to token
+tripwires because both terms legitimately appear throughout the document. (Cruder flips are
+caught: a two-word swap in a short clause drops below the cosmetic floor, and moved
+negations hit the tripwire — the probe is deliberately the subtle survivor.) This is a semantic-reading job, and it is
 the one place an LLM judge adds something the deterministic core cannot. The eval set plants
 a probe for it: contract 04 is clean except for one party-role swap. The deterministic layer
 misses it (reported honestly as the characterised blind spot); the judge escalates it. The
