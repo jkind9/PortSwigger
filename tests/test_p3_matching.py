@@ -72,6 +72,22 @@ class TestGlobexKnownDeviations:
         assert {r["precedent"] for r in row["retrieved"]} <= term_ids
         assert "P1" in {r["precedent"] for r in row["retrieved"]}
 
+    def test_cap_raise_cites_the_raise_precedent_not_the_lowering_distractor(self):
+        # Globex raises the cap 100k -> 250k. P8 (a LOWERED cap) is textually
+        # close — direction-aware re-ranking must put P3 (the raise) first, so
+        # the citation and the drafted reply argue the right way round.
+        row = _row(_matches("02_globex_redlines.txt"), 7)
+        assert row["retrieved"][0]["precedent"] == "P3"
+        assert row["rag"] == "AMBER"
+        assert "P3" in row["suggested_response"]
+
+    def test_direction_detection_reads_numbers_from_both_sides(self):
+        from pipeline.p3_matching.matcher import deviation_direction
+
+        assert deviation_direction("cap of GBP 100,000", "cap of GBP 250,000") == "increase"
+        assert deviation_direction("cap of GBP 100,000", "cap of GBP 50,000") == "decrease"
+        assert deviation_direction("laws of England", "laws of Scotland") is None
+
 
 class TestTheTrap:
     def test_unlimited_liability_lands_red_despite_liability_family_similarity(self):

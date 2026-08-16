@@ -31,20 +31,20 @@
       "template_clause": 7,
       "retrieved": [
         {
-          "precedent": "P8",
-          "similarity": 0.055,
+          "precedent": "P3",
+          "similarity": 0.0532,
           "rank": 1
         },
         {
-          "precedent": "P3",
-          "similarity": 0.0532,
+          "precedent": "P8",
+          "similarity": 0.055,
           "rank": 2
         }
       ],
       "bounds_check": "pass",
       "rag": "AMBER",
-      "reason": "cap GBP 250,000 at or above accepted minimum 50,000; cap still present",
-      "suggested_response": "Closest precedent P8 (Cyberdyne Systems Ltd, 2024-12-01): Accepted. Lower cap is in our favour as the likely disclosing party; fraud carve-out retained."
+      "reason": "cap GBP 250,000 within accepted maximum 500,000; cap still present",
+      "suggested_response": "Closest precedent P3 (Acme Widgets Ltd, 2025-01-20): Accepted. Cap raised to GBP 500,000; fraud carve-out retained."
     },
     {
       "ordinal": 10,

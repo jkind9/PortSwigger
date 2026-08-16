@@ -77,6 +77,57 @@ class TestJurisdictionRule:
         assert r.status == "violation"
 
 
+class TestArchivalCopies:
+    def test_one_copy_within_limit_passes(self):
+        r = check_bounds({"archival_copies_max": 1}, "may retain one archival copy for compliance")
+        assert r.status == "pass"
+
+    def test_ninety_nine_copies_violates(self):
+        r = check_bounds({"archival_copies_max": 1}, "may retain 99 copies of all materials")
+        assert r.status == "violation"
+
+    def test_no_copy_count_is_unparseable(self):
+        r = check_bounds({"archival_copies_max": 1}, "may retain archival materials")
+        assert r.status == "unparseable"
+
+
+class TestFlowDown:
+    BOUND = {"flow_down_required": True}
+
+    def test_no_less_protective_wording_passes(self):
+        r = check_bounds(
+            self.BOUND,
+            "may disclose to affiliates bound by obligations no less protective than this Agreement",
+        )
+        assert r.status == "pass"
+
+    def test_wider_disclosure_without_flow_down_violates(self):
+        r = check_bounds(self.BOUND, "may disclose to affiliates and subcontractors freely")
+        assert r.status == "violation"
+
+    def test_unrecognised_policy_value_is_unparseable(self):
+        r = check_bounds({"flow_down_required": "maybe"}, "any text")
+        assert r.status == "unparseable"
+
+
+class TestPerpetualSurvival:
+    BOUND = {"perpetual_survival_scope": "trade secrets only"}
+
+    def test_perpetual_for_trade_secrets_passes(self):
+        r = check_bounds(
+            self.BOUND, "obligations survive indefinitely for information constituting a trade secret"
+        )
+        assert r.status == "pass"
+
+    def test_perpetual_for_everything_violates(self):
+        r = check_bounds(self.BOUND, "all obligations survive in perpetuity")
+        assert r.status == "violation"
+
+    def test_no_perpetual_wording_is_unparseable(self):
+        r = check_bounds(self.BOUND, "survive for three (3) years")
+        assert r.status == "unparseable"
+
+
 class TestRefusedAndUnknown:
     def test_refuse_type_bound_always_violates_on_match(self):
         r = check_bounds({"marked_only_scope": "refuse"}, "expressly marked as confidential")

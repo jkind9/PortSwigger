@@ -57,19 +57,41 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
             f"<td class='reason'>{html.escape(f['detail'])}</td></tr>"
             for f in result["findings"]
         )
-        second = "".join(
-            f"<div class='second'><b>Second opinion ({html.escape(a['kind'])}"
-            + (f" → {html.escape(a['escalated_to'])}" if a.get("escalated_to") else "")
-            + f"), clause {a['ordinal']}:</b> {html.escape(a['body'])}</div>"
-            for a in anns
+        def _annotation_div(a: dict) -> str:
+            if a["kind"] == "draft":
+                label = f"Suggested reply, clause {a['ordinal']}"
+            elif a["kind"] == "escalation":
+                label = f"Second opinion → {html.escape(a['escalated_to'])}, clause {a['ordinal']}"
+            else:
+                label = f"Judge note, clause {a['ordinal']}"
+            return f"<div class='second'><b>{label}:</b> {html.escape(a['body'])}</div>"
+
+        second = "".join(_annotation_div(a) for a in anns)
+
+        second_opinion = row.get("second_opinion")
+        if second_opinion:
+            verdict_html = (
+                f"Base: {_badge(row['overall'])} · Effective triage: {_badge(second_opinion)}"
+            )
+        else:
+            verdict_html = _badge(row["overall"])
+
+        lead_reason = (
+            f"<div class='reason' style='margin-top:.3rem'>{html.escape(row['reasons'][0])}</div>"
+            if row["reasons"]
+            else ""
         )
+
+        def _plural(n: int, word: str) -> str:
+            return f"{n} {word}{'' if n == 1 else 's'}"
+
         cards.append(
             f"<div class='card'><span class='pos'>#{row['position']}</span>"
-            f"{_badge(row['overall'])} <b>{html.escape(row['contract'])}</b>"
+            f"{verdict_html} <b>{html.escape(row['contract'])}</b>"
             f" — {html.escape(row['counterparty'] or 'unknown counterparty')}"
-            f"{second}"
-            f"<details><summary>{len(result['clauses'])} clauses, "
-            f"{len(result['findings'])} findings</summary>"
+            f"{lead_reason}{second}"
+            f"<details><summary>{_plural(len(result['clauses']), 'clause')}, "
+            f"{_plural(len(result['findings']), 'finding')}</summary>"
             f"<table><tr><th>Clause</th><th>Verdict</th><th>Similarity</th><th>Why / suggested response</th></tr>"
             f"{clause_rows}{findings}</table></details></div>"
         )

@@ -25,15 +25,23 @@ def _write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def run(data_dir: Path, out_dir: Path, llm: bool = False, model: str = "gpt-oss:20b") -> dict:
+def run(
+    data_dir: Path,
+    out_dir: Path,
+    llm: bool = False,
+    model: str = "gpt-oss:20b",
+    cache_dir: Path | None = None,
+    transport=None,
+) -> dict:
     template = parse_document(data_dir / "templates" / "nda_house_template.txt")
     template_headings = {c.ordinal: c.heading or "?" for c in template.clauses}
     precedents = json.loads((data_dir / "precedents.json").read_text(encoding="utf-8"))
     index = VectorIndex(precedents)
 
-    contracts = sorted((data_dir / "sample_contracts").glob("*.txt"))
+    folder = data_dir / "sample_contracts"
+    contracts = sorted(p for pattern in ("*.txt", "*.docx") for p in folder.glob(pattern))
     if not contracts:
-        raise FileNotFoundError(f"no .txt contracts found in {data_dir / 'sample_contracts'}")
+        raise FileNotFoundError(f"no .txt/.docx contracts found in {folder}")
 
     results = []
     annotations: dict[str, list[dict]] = {}
@@ -52,7 +60,9 @@ def run(data_dir: Path, out_dir: Path, llm: bool = False, model: str = "gpt-oss:
         if llm:
             from pipeline.p5_llm_context import annotate_contract
 
-            anns = annotate_contract(result, template, model=model)
+            anns = annotate_contract(
+                result, template, model=model, cache_dir=cache_dir, transport=transport
+            )
             annotations[result["contract"]] = anns
             _write_json(out_dir / "05_annotations" / f"{path.stem}.json", {"annotations": anns})
             escalations = [a["escalated_to"] for a in anns if a["kind"] == "escalation"]
@@ -76,11 +86,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=REPO / "output")
     ap.add_argument("--llm", action="store_true", help="add local-model judge + draft replies")
     ap.add_argument("--model", default="gpt-oss:20b", help="Ollama model name")
+    ap.add_argument(
+        "--cache-dir", type=Path, default=None,
+        help="LLM response cache. Default: the committed synthetic-demo receipts "
+        "(fixtures/llm_receipts). Point this OUTSIDE the repo for real contracts — "
+        "cached prompts contain contract text.",
+    )
     args = ap.parse_args(argv)
 
-    queue = run(args.data, args.out, llm=args.llm, model=args.model)
+    queue = run(args.data, args.out, llm=args.llm, model=args.model, cache_dir=args.cache_dir)
     for row in queue["queue"]:
-        print(f"#{row['position']}  {row['overall']:<6} {row['contract']}")
+        second = f"  [second opinion: {row['second_opinion']}]" if row.get("second_opinion") else ""
+        print(f"#{row['position']}  {row['overall']:<6}{second} {row['contract']}")
         for reason in row["reasons"]:
             print(f"     - {reason}")
     print(f"\nreport: {args.out / 'queue_report.html'}")

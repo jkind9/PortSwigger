@@ -8,11 +8,15 @@ from pipeline.run_pipeline import run
 
 REPO = Path(__file__).parent.parent
 
+# DETERMINISTIC-layer expectations (ground_truth.json expected_deterministic_overall).
+# Contract 04 is legally RED (expected_legal_overall) but the deterministic layer is
+# documented to miss it — the evals count that as a false green against legal truth;
+# this test pins the layer's behaviour, not the legal answer.
 EXPECTED_OVERALL = {
     "01_acme_clean.txt": "GREEN",
     "02_globex_redlines.txt": "AMBER",
     "03_umbrella_novel.txt": "RED",
-    "04_initrode_party_swap.txt": "GREEN",  # the documented deterministic miss
+    "04_initrode_party_swap.txt": "GREEN",
     "05_stark_structural.txt": "RED",
     "06_ocp_injection.txt": "RED",
 }

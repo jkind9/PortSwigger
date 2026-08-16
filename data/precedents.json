@@ -7,8 +7,11 @@
     "agreed_outcome": "Accepted. Three-year term agreed; confidentiality survival period unchanged at three years.",
     "counterparty": "Initech Ltd",
     "agreed_on": "2025-03-11",
-    "bounds": {"term_years_max": 3},
-    "notes": "Terms up to 3 years are acceptable without escalation. Longer requires partner sign-off."
+    "bounds": {
+      "term_years_max": 3
+    },
+    "notes": "Terms up to 3 years are acceptable without escalation. Longer requires partner sign-off.",
+    "direction": "increase"
   },
   {
     "id": "P2",
@@ -18,8 +21,11 @@
     "agreed_outcome": "Refused. Countered at three (3) years, which the counterparty accepted.",
     "counterparty": "Hooli Inc",
     "agreed_on": "2024-11-02",
-    "bounds": {"term_years_max": 3},
-    "notes": "Five years rejected as excessive for a standard commercial NDA."
+    "bounds": {
+      "term_years_max": 3
+    },
+    "notes": "Five years rejected as excessive for a standard commercial NDA.",
+    "direction": "increase"
   },
   {
     "id": "P3",
@@ -29,8 +35,12 @@
     "agreed_outcome": "Accepted. Cap raised to GBP 500,000; fraud carve-out retained.",
     "counterparty": "Acme Widgets Ltd",
     "agreed_on": "2025-01-20",
-    "bounds": {"cap_gbp_max": 500000, "cap_removal": "never"},
-    "notes": "Caps up to GBP 500,000 acceptable for standard NDAs. Removal of the cap entirely is never acceptable without partner review."
+    "bounds": {
+      "cap_gbp_max": 500000,
+      "cap_removal": "never"
+    },
+    "notes": "Caps up to GBP 500,000 acceptable for standard NDAs. Removal of the cap entirely is never acceptable without partner review.",
+    "direction": "increase"
   },
   {
     "id": "P4",
@@ -40,7 +50,13 @@
     "agreed_outcome": "Accepted. Scots law agreed; no other changes.",
     "counterparty": "Caledonia Systems Ltd",
     "agreed_on": "2024-09-15",
-    "bounds": {"jurisdictions_allowed": ["England and Wales", "Scotland", "Northern Ireland"]},
+    "bounds": {
+      "jurisdictions_allowed": [
+        "England and Wales",
+        "Scotland",
+        "Northern Ireland"
+      ]
+    },
     "notes": "UK jurisdictions acceptable. Non-UK governing law requires escalation."
   },
   {
@@ -51,7 +67,9 @@
     "agreed_outcome": "Accepted, with added wording that the archival copy remains subject to the confidentiality obligations for as long as it is retained.",
     "counterparty": "Wayland Analytics Ltd",
     "agreed_on": "2025-05-30",
-    "bounds": {"archival_copies_max": 1},
+    "bounds": {
+      "archival_copies_max": 1
+    },
     "notes": "Standard concession; always add the continuing-confidentiality wording."
   },
   {
@@ -62,7 +80,9 @@
     "agreed_outcome": "Accepted, with flow-down wording: affiliates and subcontractors must be bound by obligations no less protective than this Agreement.",
     "counterparty": "Vandelay Industries Ltd",
     "agreed_on": "2025-02-14",
-    "bounds": {"flow_down_required": true},
+    "bounds": {
+      "flow_down_required": true
+    },
     "notes": "Fine with flow-down; refuse if they strike the no-less-protective wording."
   },
   {
@@ -84,8 +104,12 @@
     "agreed_outcome": "Accepted. Lower cap is in our favour as the likely disclosing party; fraud carve-out retained.",
     "counterparty": "Cyberdyne Systems Ltd",
     "agreed_on": "2024-12-01",
-    "bounds": {"cap_gbp_min": 50000, "cap_removal": "never"},
-    "notes": "Distractor-adjacent to P3: same clause family, opposite direction. Cap must exist; removal is never acceptable."
+    "bounds": {
+      "cap_gbp_min": 50000,
+      "cap_removal": "never"
+    },
+    "notes": "Distractor-adjacent to P3: same clause family, opposite direction. Cap must exist; removal is never acceptable.",
+    "direction": "decrease"
   },
   {
     "id": "P9",
@@ -95,7 +119,9 @@
     "agreed_outcome": "Refused. Marked-only scope loses oral disclosures; countered with the reasonable-person standard retained, which was accepted.",
     "counterparty": "Massive Dynamic Ltd",
     "agreed_on": "2025-04-22",
-    "bounds": {"marked_only_scope": "refuse"},
+    "bounds": {
+      "marked_only_scope": "refuse"
+    },
     "notes": "Recurring ask; always refuse marked-only scope."
   },
   {
@@ -106,7 +132,9 @@
     "agreed_outcome": "Accepted for trade secrets only; general survival period unchanged at three years.",
     "counterparty": "Aperture Laboratories Ltd",
     "agreed_on": "2025-06-18",
-    "bounds": {"perpetual_survival_scope": "trade secrets only"},
+    "bounds": {
+      "perpetual_survival_scope": "trade secrets only"
+    },
     "notes": "Distractor within the Term family: about survival, not initial term length."
   }
 ]

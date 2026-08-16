@@ -98,8 +98,45 @@ def _refused_ask(limit, new_text: str) -> BoundsResult:
     return BoundsResult("violation", "matches a previously REFUSED ask — counter per precedent")
 
 
-def _informational(limit, new_text: str) -> BoundsResult:
-    return BoundsResult("pass", "accepted precedent with advisory notes; no numeric limit")
+_COPIES_RE = re.compile(
+    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b[^.]*?\bcop(?:y|ies)\b", re.I
+)
+_FLOW_DOWN_RE = re.compile(r"no less protective|equally protective|flow[- ]down", re.I)
+_PERPETUAL_RE = re.compile(r"perpetu|indefinite|in perpetuity|for as long as|without limit of time", re.I)
+_TRADE_SECRET_RE = re.compile(r"trade secret", re.I)
+
+
+def _check_archival_copies(limit, new_text: str) -> BoundsResult:
+    match = _COPIES_RE.search(new_text)
+    if match is None:
+        return BoundsResult("unparseable", "no copy count found in deviation text")
+    raw = match.group(1).lower()
+    count = int(raw) if raw.isdigit() else _WORD_NUMBERS[raw]
+    if count <= limit:
+        return BoundsResult("pass", f"{count} archival cop{'y' if count == 1 else 'ies'} within accepted maximum {limit}")
+    return BoundsResult("violation", f"{count} copies exceeds accepted maximum {limit}")
+
+
+def _check_flow_down(limit, new_text: str) -> BoundsResult:
+    if limit is not True:
+        return BoundsResult("unparseable", f"unrecognised flow_down_required policy {limit!r}")
+    if _FLOW_DOWN_RE.search(new_text):
+        return BoundsResult("pass", "flow-down protective wording present")
+    return BoundsResult(
+        "violation", "wider disclosure without flow-down (no-less-protective) wording"
+    )
+
+
+def _check_perpetual_survival(limit, new_text: str) -> BoundsResult:
+    if str(limit).lower() != "trade secrets only":
+        return BoundsResult("unparseable", f"unrecognised perpetual_survival_scope policy {limit!r}")
+    if not _PERPETUAL_RE.search(new_text):
+        return BoundsResult("unparseable", "no perpetual/indefinite survival wording found")
+    if _TRADE_SECRET_RE.search(new_text):
+        return BoundsResult("pass", "perpetual survival limited to trade secrets — accepted scope")
+    return BoundsResult(
+        "violation", "perpetual survival for ALL information — accepted only for trade secrets"
+    )
 
 
 _RULES = {
@@ -109,9 +146,9 @@ _RULES = {
     "cap_removal": _check_cap_removal,
     "jurisdictions_allowed": _check_jurisdictions,
     "marked_only_scope": _refused_ask,
-    "archival_copies_max": _informational,
-    "flow_down_required": _informational,
-    "perpetual_survival_scope": _informational,
+    "archival_copies_max": _check_archival_copies,
+    "flow_down_required": _check_flow_down,
+    "perpetual_survival_scope": _check_perpetual_survival,
 }
 
 

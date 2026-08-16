@@ -11,11 +11,46 @@ Verdict logic per deviation, in order:
 """
 from __future__ import annotations
 
-from .bounds import BoundsResult, check_bounds
-from .vector_index import VectorIndex
+from .bounds import BoundsResult, check_bounds, extract_gbp_amounts, extract_years
+from .vector_index import Retrieved, VectorIndex
 
 NOVELTY_FLOOR = 0.05  # tf-idf cosine below this = no meaningful family match
 _ABSOLUTE_KEYS = ("cap_removal", "marked_only_scope")
+
+
+def deviation_direction(template_text: str, contract_text: str) -> str | None:
+    """'increase' / 'decrease' when both sides carry comparable numbers
+    (GBP amounts preferred, then year terms), else None. This is what lets a
+    cap RAISE cite the cap-raise precedent instead of the textually-similar
+    cap-lowering one."""
+    for extractor in (extract_gbp_amounts, extract_years):
+        old_vals, new_vals = extractor(template_text), extractor(contract_text)
+        if old_vals and new_vals:
+            old_v, new_v = max(old_vals), max(new_vals)
+            if new_v > old_v:
+                return "increase"
+            if new_v < old_v:
+                return "decrease"
+            return None
+    return None
+
+
+def _rerank_by_direction(
+    retrieved: list[Retrieved], index: VectorIndex, direction: str | None
+) -> list[Retrieved]:
+    """Stable promotion of direction-matching precedents. Precedents without
+    a direction are unaffected; with no detectable direction, order stands."""
+    if direction is None:
+        return retrieved
+
+    def matches(r: Retrieved) -> bool:
+        return index.precedent(r.precedent_id).get("direction") == direction
+
+    promoted = [r for r in retrieved if matches(r)] + [r for r in retrieved if not matches(r)]
+    return [
+        Retrieved(precedent_id=r.precedent_id, similarity=r.similarity, rank=i + 1)
+        for i, r in enumerate(promoted)
+    ]
 
 
 # Bounds rules verify the RESULTING clause state (full text — it carries the
@@ -50,7 +85,10 @@ def match_deviations(deviation_artifact: dict, index: VectorIndex) -> dict:
             continue
         family = clause["template_clause"]
         new_text = clause["text"]
-        retrieved = index.query(clause["delta"], family, k=3)
+        direction = deviation_direction(clause["template_text"], new_text)
+        retrieved = _rerank_by_direction(
+            index.query(clause["delta"], family, k=3), index, direction
+        )
 
         row = {
             "ordinal": clause["ordinal"],

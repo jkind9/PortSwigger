@@ -49,7 +49,7 @@
       "second_opinion": null,
       "reasons": [
         "clause 6 (Term): term 3y within accepted maximum 3y",
-        "clause 7 (Liability): cap GBP 250,000 at or above accepted minimum 50,000; cap still present",
+        "clause 7 (Liability): cap GBP 250,000 within accepted maximum 500,000; cap still present",
         "clause 10 (Governing Law): jurisdiction 'Scotland' is on the accepted list"
       ]
     },

@@ -28,6 +28,7 @@ def build_deviation_artifact(contract: ParsedDocument, template: ParsedDocument)
                 "ordinal": pair.contract_ordinal,
                 "heading": contract_by_ordinal[pair.contract_ordinal].heading,
                 "text": contract_by_ordinal[pair.contract_ordinal].text,
+                "template_text": template_by_ordinal[pair.template_ordinal].text,
                 "template_clause": pair.template_ordinal,
                 "similarity": diff.similarity,
                 "status": diff.status,

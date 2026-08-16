@@ -15,7 +15,10 @@ from .autofill import draft_reply
 from .client import OllamaClient
 from .judge import judge_clause
 
-DEFAULT_CACHE = Path(__file__).parent / "cache"
+# Committed receipts of the SYNTHETIC demo run — cached prompts contain the
+# (synthetic) contract text by design, which is why real-contract runs must
+# point --cache-dir somewhere untracked (see README).
+DEFAULT_CACHE = Path(__file__).parent.parent.parent / "fixtures" / "llm_receipts"
 
 
 def annotate_contract(
@@ -47,7 +50,7 @@ def annotate_contract(
                 draft_reply(
                     client,
                     clause["heading"] or f"clause {clause['ordinal']}",
-                    clause["delta"] or "",
+                    clause["text"],
                     clause["suggested_response"],
                     clause["ordinal"],
                 )
