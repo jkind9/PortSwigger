@@ -1,0 +1,14 @@
+2026-08-16 10:57:24 new 00 open/00_contract_triage_poc_synthetic_data_simplified_pipe.md
+2026-08-16 11:01:08 move 00 open->closed closed/00_contract_triage_poc_synthetic_data_simplified_pipe.md
+2026-08-16 11:05:33 new 01 open/01_p1_parsing_stage_canonical_clause_json_tests.md
+2026-08-16 11:11:47 move 01 open->closed closed/01_p1_parsing_stage_canonical_clause_json_tests.md
+2026-08-16 11:16:15 new 02 open/02_p2_deviation_stage_content_alignment_diff_two_side.md
+2026-08-16 11:19:06 renumber 02->02 open/02_p2_deviation_stage_content_alignment_diff_two_side.md
+2026-08-16 11:27:57 new 02 open/02_p3_matching_tfidf_vector_index_family_filtered_ret.md
+2026-08-16 11:28:55 renumber 02->03 open/03_p3_matching_tfidf_vector_index_family_filtered_ret.md
+2026-08-16 11:32:41 move 03 open->closed closed/03_p3_matching_tfidf_vector_index_family_filtered_ret.md
+2026-08-16 11:32:42 new 04 open/04_p4_prioritisation_pipeline_orchestrator_rollup_que.md
+2026-08-16 11:35:38 move 04 open->closed closed/04_p4_prioritisation_pipeline_orchestrator_rollup_que.md
+2026-08-16 11:35:38 new 05 open/05_p5_llm_context_ollama_client_with_cache_escalate_o.md
+2026-08-16 11:46:55 move 05 open->closed closed/05_p5_llm_context_ollama_client_with_cache_escalate_o.md
+2026-08-16 12:04:32 new 06 open/06_wrap_up_pass_audit_blockers_evals_suite_packaging.md
