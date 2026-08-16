@@ -53,6 +53,7 @@ def annotate_contract(
                     clause["text"],
                     clause["suggested_response"],
                     clause["ordinal"],
+                    basis=clause["reason"] or "",
                 )
             )
     return annotations

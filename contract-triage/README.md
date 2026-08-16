@@ -44,7 +44,9 @@ per contract.
 
 ### p1 — parsing (`pipeline/p1_parsing/`)
 
-**In:** a contract as a file. Plain text or Word; clauses numbered `1.`, `2.`, …
+**In:** a contract as a file. Plain text or Word (`.docx` via python-docx; the demo batch
+in `data/sample_contracts/` is plain text, and the batch runner picks up both); clauses
+numbered `1.`, `2.`, …
 
 **Out:** `output/01_parsed/<contract>.json` — the *canonical document* every later stage
 consumes:
@@ -99,10 +101,12 @@ cosmetic threshold. Any doubt → false.
 
 **In:** the deviations JSON, plus `data/precedents.json` (past negotiations, each carrying
 both the human story and machine-checkable limits, e.g. `{"cap_gbp_max": 500000,
-"cap_removal": "never"}`).
+"cap_removal": "never"}`, plus a direction where the ask was numeric).
 
 **Out:** `output/03_matches/<contract>.json` — each deviation gets: the closest precedents
-(found by embedding similarity, restricted to the same clause family), a limits check, and a
+(lexical similarity — stdlib TF-IDF cosine — behind a `VectorIndex` interface, restricted to
+the same clause family and re-ranked by direction so a cap *raise* cites the raise
+precedent; a neural embedding model or OpenSearch k-NN is a drop-in), a limits check, and a
 verdict. AMBER means "seen before, within agreed limits, here's what we said last time"; RED
 means "novel, over the limits, or unparseable — a human reads this."
 
@@ -167,11 +171,14 @@ contract engineered to talk to the model can only waste minutes, not get itself 
 and drafts are display-only — nothing is sent by the system.
 
 The model is a **small local instruct model** (via Ollama), so even the LLM layer keeps the
-"nothing leaves the building" property — no API, no key, no network. Each run's outputs are
-cached in `pipeline/p5_llm_context/cache/`, which makes runs reproducible and lets the
-pipeline replay `--llm` on a machine without the model installed. `evals/models.md` records
-the small-local-vs-frontier comparison on the probe cases — the experiment behind trusting a
-small model with an escalate-only job.
+"nothing leaves the building" property — no API, no key, no network. Each run's responses
+are cached in `fixtures/llm_receipts/` (committed), which makes runs reproducible and lets
+the pipeline replay `--llm` on a machine without the model installed — a test enforces this
+with a transport that fails on any network attempt. **Caution:** cached receipts contain
+the prompts, and prompts contain contract text. That is fine here because every contract is
+synthetic; when running against real contracts, point `--cache-dir` at a location outside
+any tracked tree. `evals/models.md` records a two-local-model comparison on the probe cases
+— the experiment behind trusting a small model with an escalate-only job.
 
 ---
 
