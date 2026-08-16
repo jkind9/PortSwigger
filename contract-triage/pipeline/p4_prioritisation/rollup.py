@@ -15,6 +15,15 @@ RAG_ORDER = {"GREEN": 0, "AMBER": 1, "RED": 2}
 RISK_WEIGHT = {1: 1, 2: 8, 3: 4, 4: 2, 5: 5, 6: 6, 7: 10, 8: 3, 9: 2, 10: 5}
 
 
+def effective_rag(result: dict) -> str:
+    """Return a genuine raised priority; ignore sideways or lower opinions."""
+    overall = result["overall"]
+    second = result.get("second_opinion")
+    if second in RAG_ORDER and RAG_ORDER[second] > RAG_ORDER[overall]:
+        return second
+    return overall
+
+
 def worst(rags: list[str]) -> str:
     if not rags:
         return "GREEN"
@@ -110,18 +119,12 @@ def build_queue(results: list[dict]) -> dict:
     a GREEN the judge flagged RED must not sit at the bottom of the queue -
     but the base verdict is never rewritten: the row shows both."""
 
-    def effective(r: dict) -> str:
-        second = r.get("second_opinion")
-        if second and RAG_ORDER[second] > RAG_ORDER[r["overall"]]:
-            return second
-        return r["overall"]
-
     def sort_key(r: dict):
         reds = sum(1 for c in r["clauses"] if c["rag"] == "RED") + sum(
             1 for f in r["findings"] if f["rag"] == "RED"
         )
         return (
-            -RAG_ORDER[effective(r)],
+            -RAG_ORDER[effective_rag(r)],
             -reds,
             -r["amber_weight"],
             r["contract"],

@@ -152,7 +152,7 @@ class TestDraftSanitiser:
     def test_internal_customer_name_is_dropped_even_without_an_id(self, tmp_path):
         body = self._draft(
             tmp_path,
-            "We accept the proposed term. Initech Ltd agreed the same term last year.",
+            "We accept the proposed term. Initech agreed the same term last year.",
             internal_names=("Initech Ltd",),
         )["body"]
         assert "Initech" not in body
@@ -192,7 +192,7 @@ class TestDraftSanitiser:
     def test_lowercase_precedent_id_sentence_is_dropped(self, tmp_path):
         body = self._draft(
             tmp_path,
-            "We accept the proposed term. This follows p4.",
+            "We accept the proposed term. This follows p-4.",
         )["body"]
         assert body == "We accept the proposed term."
 

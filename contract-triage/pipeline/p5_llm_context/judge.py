@@ -42,13 +42,9 @@ def _extract_json(text: str) -> dict:
 
 
 def _parse_escalate_flag(value) -> bool:
-    """Strict boolean parse. bool("false") is True in Python, so a model that
-    quotes its booleans must not be read as requesting an escalation; anything
-    other than a boolean or the strings "true"/"false" is unusable output."""
+    """Accept only a JSON boolean. Quoted booleans are unusable output."""
     if isinstance(value, bool):
         return value
-    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
-        return value.strip().lower() == "true"
     raise ValueError(f"escalate flag is not a boolean: {value!r}")
 
 

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contract Triage | Submission overview</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #17212b;
+    --muted: #5a6875;
+    --line: #d9dee3;
+    --paper: #ffffff;
+    --wash: #f4f6f7;
+    --orange: #f3653b;
+    --orange-soft: #fff0ea;
+    --green: #18794e;
+    --amber: #9a6700;
+    --red: #c7352b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #dfe3e6; color: var(--ink); }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    margin: 10mm auto;
+    padding: 17mm 18mm 15mm;
+    overflow: hidden;
+    background: var(--paper);
+    break-after: page;
+    page-break-after: always;
+    box-shadow: 0 3mm 12mm rgba(23, 33, 43, .13);
+  }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  .page::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4mm;
+    background: var(--orange);
+  }
+  h1, h2, h3, p { margin-top: 0; }
+  h1 { font-size: 31pt; line-height: 1.03; letter-spacing: -1.2pt; margin: 8mm 0 4mm; }
+  h2 { font-size: 21pt; line-height: 1.08; letter-spacing: -.5pt; margin: 4mm 0 5mm; }
+  h3 { font-size: 11pt; line-height: 1.2; margin: 0 0 2mm; }
+  p { margin-bottom: 3mm; }
+  ul { margin: 0; padding-left: 5mm; }
+  li { margin-bottom: 1.8mm; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.7pt; }
+  .kicker {
+    color: var(--orange);
+    font-size: 8.6pt;
+    font-weight: 700;
+    letter-spacing: 1.4pt;
+    text-transform: uppercase;
+  }
+  .lede { max-width: 155mm; font-size: 14pt; line-height: 1.38; color: #33414d; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.8pt; }
+  .rule { height: 1px; background: var(--line); margin: 6mm 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 2.5mm;
+    padding: 4mm;
+    background: #fff;
+  }
+  .card.soft { background: var(--wash); border-color: transparent; }
+  .card.orange { background: var(--orange-soft); border-color: #f6c8b8; }
+  .number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 7mm;
+    height: 7mm;
+    margin-bottom: 2.5mm;
+    border-radius: 50%;
+    background: var(--ink);
+    color: white;
+    font-size: 8pt;
+    font-weight: 700;
+  }
+  .file {
+    display: block;
+    color: var(--orange);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.2pt;
+    font-weight: 700;
+    margin-bottom: 1.5mm;
+  }
+  .footer {
+    position: absolute;
+    left: 18mm;
+    right: 18mm;
+    bottom: 7mm;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 2.5mm;
+    color: var(--muted);
+    font-size: 8pt;
+  }
+  .statement {
+    display: grid;
+    grid-template-columns: 34mm 1fr;
+    gap: 6mm;
+    align-items: start;
+    padding: 5mm;
+    margin: 6mm 0;
+    border-left: 2mm solid var(--orange);
+    background: var(--wash);
+  }
+  .statement strong { font-size: 12pt; }
+  .statement p { margin: 0; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5mm; margin: 5mm 0; }
+  .flow div {
+    position: relative;
+    min-height: 29mm;
+    padding: 3mm;
+    border-top: 1.5mm solid var(--orange);
+    background: var(--wash);
+    font-size: 8.5pt;
+  }
+  .flow b { display: block; margin-bottom: 1.5mm; font-size: 9pt; }
+  .callout {
+    padding: 4mm 5mm;
+    border-radius: 2.5mm;
+    background: var(--ink);
+    color: white;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .stage { display: grid; grid-template-columns: 12mm 1fr; gap: 2mm; }
+  .stage-mark {
+    color: var(--orange);
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .stage p { font-size: 9pt; margin: 0; color: var(--muted); }
+  .metric {
+    min-height: 28mm;
+    border-top: 1.4mm solid var(--ink);
+    padding-top: 3mm;
+  }
+  .metric strong { display: block; font-size: 22pt; line-height: 1; margin-bottom: 2mm; }
+  .metric span { color: var(--muted); font-size: 8.8pt; }
+  .metric.good { border-color: var(--green); }
+  .metric.warn { border-color: var(--amber); }
+  .metric.bad { border-color: var(--red); }
+  .result-line {
+    display: grid;
+    grid-template-columns: 35mm 1fr;
+    gap: 4mm;
+    padding: 3mm 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .result-line b { color: var(--orange); }
+  .tree {
+    margin: 0;
+    padding: 4mm;
+    border-radius: 2mm;
+    background: #111a22;
+    color: #eef3f5;
+    font: 8.2pt/1.55 Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: .6mm 2mm;
+    border-radius: 5mm;
+    color: white;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: .4pt;
+  }
+  .green { background: var(--green); }
+  .amber { background: var(--amber); }
+  .red { background: var(--red); }
+  #results .metric { min-height: 23mm; }
+  #results .result-line { padding: 2mm 0; }
+  #results .grid-2 { margin-top: 4mm !important; }
+  #results .callout { margin-top: 4mm !important; }
+  @media print {
+    html, body { background: white; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="kicker">Submission overview</div>
+  <h1>Contract Triage</h1>
+  <p class="lede">A working proof of concept that sorts routine NDAs so a small legal team can spend its time on the clauses that changed.</p>
+
+  <div class="statement">
+    <strong>The problem</strong>
+    <p>The queue is longer than the day, while most contracts repeat the house wording. The useful intervention is not automated legal judgment. It is reliable prioritisation, with precedent and evidence attached.</p>
+  </div>
+
+  <h2>Submission map</h2>
+  <div class="grid-2">
+    <div class="card orange">
+      <span class="number">1</span>
+      <span class="file">DEMO.html</span>
+      <strong>Open this first.</strong>
+      <p class="small muted">The queue a lawyer would see: RED first, AMBER with precedent and a suggested reply, GREEN last.</p>
+    </div>
+    <div class="card">
+      <span class="number">2</span>
+      <span class="file">PLAN.md</span>
+      <strong>Read the decisions.</strong>
+      <p class="small muted">Problem framing, assumptions to test with the legal team, retrieval design, data model and production path.</p>
+    </div>
+    <div class="card">
+      <span class="number">3</span>
+      <span class="file">RESULTS.md</span>
+      <strong>Check the evidence.</strong>
+      <p class="small muted">Confusion matrix, threshold sweep, mutation results, deliberate-break checks and the known miss.</p>
+    </div>
+    <div class="card">
+      <span class="number">4</span>
+      <span class="file">poc/</span>
+      <strong>Run or inspect it.</strong>
+      <p class="small muted">Pipeline, synthetic contracts, precedent data, cached local-model outputs, tests and evaluation scripts.</p>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+  <div class="grid-3 small">
+    <div><strong>Scope</strong><br><span class="muted">NDA triage, plain text and Word input</span></div>
+    <div><strong>Run mode</strong><br><span class="muted">Offline, deterministic core, optional cached model layer</span></div>
+    <div><strong>Data</strong><br><span class="muted">Synthetic contracts and negotiation history</span></div>
+  </div>
+
+  <div class="footer"><span>Contract Triage submission</span><span>1 / 4</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Approach</div>
+  <h2>The plan</h2>
+  <p class="lede">Start with triage. Use real corrections to learn what is safe and useful. Then automate one approved action at a time, with lawyers setting the rules.</p>
+
+  <div class="grid-3">
+    <div class="card soft">
+      <h3>1. Start with triage</h3>
+      <p class="small">Sort the queue, show the reason and attach the nearest precedent. Lawyers review RED and AMBER and sample GREEN.</p>
+    </div>
+    <div class="card soft">
+      <h3>2. Learn under supervision</h3>
+      <p class="small">A lawyer confirms or corrects each result. Approved corrections can become scoped precedents; one-off concessions cannot become policy by accident.</p>
+    </div>
+    <div class="card soft">
+      <h3>3. Automate approved patterns</h3>
+      <p class="small">Once shadow results support it, allow specific clean patterns to move automatically within agreed limits, with sampling and an easy stop.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:7mm">Working flow</h3>
+  <div class="flow">
+    <div><b>Parse</b>Turn the file into numbered clauses and record anomalies.</div>
+    <div><b>Compare</b>Align against the house template and detect changes both ways.</div>
+    <div><b>Retrieve</b>Find prior decisions in the same clause family and direction.</div>
+    <div><b>Check</b>Apply limits to numbers, negation and prohibited wording.</div>
+    <div><b>Prioritise</b>Roll up the worst result, sort the queue and render the report.</div>
+  </div>
+
+  <div class="callout">
+    <h3>The model has a narrow job</h3>
+    <p class="small">It checks high-similarity wording for changes in meaning and drafts acceptance wording after the rules have already decided. Its output cannot lower priority or leave the system without a lawyer.</p>
+  </div>
+
+  <h3 style="margin-top:7mm">What I would validate with the legal team</h3>
+  <div class="grid-2 small">
+    <ul>
+      <li>Where the hour goes today: reading, precedent search, drafting or approval.</li>
+      <li>What GREEN may mean in practice and what sampling rate is acceptable.</li>
+      <li>Which contract types and template versions dominate the queue.</li>
+    </ul>
+    <ul>
+      <li>Which deal attributes limit whether a precedent is reusable.</li>
+      <li>What evidence a lawyer needs before trusting a prioritised result.</li>
+      <li>How corrections should be approved before becoming future precedent.</li>
+    </ul>
+  </div>
+
+  <div class="footer"><span>Plan and working assumptions</span><span>2 / 4</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Implementation</div>
+  <h2>What is built</h2>
+  <p class="lede">Five inspectable stages, a browser-ready queue and an offline replay of the optional model path.</p>
+
+  <div class="grid-2">
+    <div class="card stage"><span class="stage-mark">01</span><div><h3>Document intake</h3><p>Plain-text and Word parsing, normalisation, clause segmentation and anomaly reporting.</p></div></div>
+    <div class="card stage"><span class="stage-mark">02</span><div><h3>Two-sided comparison</h3><p>Content alignment handles renumbering. Missing template clauses and extra contract clauses both surface.</p></div></div>
+    <div class="card stage"><span class="stage-mark">03</span><div><h3>Precedent retrieval</h3><p>Clause-family TF-IDF search, direction-aware ranking and deterministic bounds checks.</p></div></div>
+    <div class="card stage"><span class="stage-mark">04</span><div><h3>Queue and report</h3><p>Clickable RED, AMBER and GREEN buckets, with the reason, nearest precedent and draft easy to find.</p></div></div>
+    <div class="card stage"><span class="stage-mark">05</span><div><h3>Optional local-model context</h3><p>Raise-only semantic checks and display-only replies, replayable from a committed synthetic cache.</p></div></div>
+    <div class="card stage"><span class="stage-mark">+</span><div><h3>Release gate</h3><p>The archive builder refuses to package unless both the automated tests and evaluation suite pass.</p></div></div>
+  </div>
+
+  <h3 style="margin-top:6mm">Controls already in the code</h3>
+  <div class="grid-2 small">
+    <ul>
+      <li>Parse anomalies, ambiguity and unparseable bounds fail to RED.</li>
+      <li>The model cannot downgrade GREEN, AMBER or RED.</li>
+      <li>Only real JSON booleans are accepted from the model judge.</li>
+    </ul>
+    <ul>
+      <li>Suggested replies are display-only and labelled for review.</li>
+      <li>Internal names, precedent references and dates are removed from drafts.</li>
+      <li>The cached end-to-end run fails if any network call is attempted.</li>
+    </ul>
+  </div>
+
+  <h3 style="margin-top:6mm">Inside <code>poc/</code></h3>
+  <pre class="tree">pipeline/          five stages and the run command
+data/              house NDA, six sample contracts, ten precedents
+tests/             unit, integration and cached end-to-end coverage
+evals/             ground truth, threshold sweep, mutants, model bench
+fixtures/llm_cache synthetic cached responses for offline replay
+output/            stage artifacts, queue JSON and HTML report
+scripts/make_zip.py guarded release builder</pre>
+
+  <div class="footer"><span>Working proof of concept</span><span>3 / 4</span></div>
+</section>
+
+<section id="results" class="page">
+  <div class="kicker">Evidence</div>
+  <h2>What happened when I tested it</h2>
+  <p class="lede">The rules caught the obvious and structural problems; one subtle wording change needed the extra model check.</p>
+
+  <div class="grid-3">
+    <div class="metric good"><strong>183 tests</strong><span>All passed, including the full offline run and the release checks.</span></div>
+    <div class="metric good"><strong>6/6</strong><span>All six sample contracts reached the right review priority with the extra model check.</span></div>
+    <div class="metric bad"><strong>1 miss</strong><span>A party-role swap passed the rules as GREEN. This is the one false green against legal truth.</span></div>
+    <div class="metric good"><strong>0</strong><span>No other planted deviation slipped through as GREEN.</span></div>
+    <div class="metric warn"><strong>25/26</strong><span>Generated contract changes landed in the expected bucket. The miss was AMBER, so it still went to a lawyer.</span></div>
+    <div class="metric good"><strong>9 of 61</strong><span>Only nine clause rows or structural findings needed attention in this sample queue.</span></div>
+  </div>
+
+  <h3 style="margin-top:6mm">What I tried to break</h3>
+  <div class="result-line"><b>Missing text</b><span>Deleted clauses, extra clauses, renumbering and files the parser could not trust.</span></div>
+  <div class="result-line"><b>Bad terms</b><span>Caps and terms outside agreed limits, unsafe survival wording and negated flow-down duties.</span></div>
+  <div class="result-line"><b>Look-alikes</b><span>A near-match to the wrong precedent and a one-word role swap inside an otherwise clean clause.</span></div>
+  <div class="result-line"><b>Hostile text</b><span>A contract clause telling automated reviewers to approve it.</span></div>
+  <div class="result-line"><b>Regression</b><span>26 generated changes, threshold sweeps and deliberate code breaks to check that the tests fail.</span></div>
+
+  <div class="grid-2" style="margin-top:6mm">
+    <div class="card orange">
+      <h3>Where the rules missed</h3>
+      <p class="small">Changing "Receiving Party" to "Disclosing Party" kept a similarity score of about 0.985. The rules called it GREEN. The extra model check spotted the reversed duty and moved it to RED.</p>
+    </div>
+    <div class="card soft">
+      <h3>What I would do next</h3>
+      <p class="small">Run beside the legal team on real, approved examples. Measure corrections and time saved. Agree which GREEN cases can move with a sample check before automating anything further.</p>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:6mm">
+    <h3>Fastest review route</h3>
+    <p class="small">Open <strong>DEMO.html</strong>, then use <strong>RESULTS.md</strong> for the complete numbers and <strong>PLAN.md</strong> for the reasoning behind the design.</p>
+  </div>
+
+  <div class="footer"><span>Synthetic test set; full detail in RESULTS.md</span><span>4 / 4</span></div>
+</section>
+
+</body>
+</html>

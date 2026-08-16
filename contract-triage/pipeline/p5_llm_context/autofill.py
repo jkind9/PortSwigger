@@ -31,24 +31,52 @@ figures/wording. Reply with only the draft text, no preamble."""
 _SENTENCE_BOUNDARY_RE = re.compile(
     "(?:(?<=[.!?])|(?<=[.!?][\"'”’]))\\s+"
 )
-_PRECEDENT_ID_RE = re.compile(r"\bP\d+\b")
-_ISO_DATE_RE = re.compile(r"\b\d{4}[-‑]\d{2}[-‑]\d{2}\b")
+_PRECEDENT_ID_RE = re.compile(r"\bP[\s-]*\d+\b", re.IGNORECASE)
+_MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+)
+_INTERNAL_DATE_RE = re.compile(
+    rf"(?:\b\d{{4}}[-‑/]\d{{2}}[-‑/]\d{{2}}\b|"
+    rf"\b\d{{1,2}}/\d{{1,2}}/\d{{4}}\b|"
+    rf"\b\d{{1,2}}\s+{_MONTH}\s+\d{{4}}\b|"
+    rf"\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?(?:,)?\s+\d{{4}}\b|"
+    rf"\b{_MONTH}\s+\d{{4}}\b)",
+    re.IGNORECASE,
+)
+_INTERNAL_CLOSER_RE = re.compile(
+    r"\b(?:in (?:line|accordance) with|consistent with) our (?:internal )?polic(?:y|ies)\b"
+    r"|\bprior agreements?\b",
+    re.IGNORECASE,
+)
 _FALLBACK_DRAFT = "We accept the proposed clause as written."
+
+
+def _internal_aliases(names: tuple[str, ...]) -> set[str]:
+    """Full names plus a distinctive leading name, such as Caledonia."""
+    aliases = {name.strip().lower() for name in names if name.strip()}
+    aliases.update(
+        name.split()[0].lower()
+        for name in names
+        if name.strip() and len(name.split()[0]) >= 4
+    )
+    return aliases
 
 
 def sanitise_draft(text: str, internal_names: tuple[str, ...] = ()) -> str:
     """Drop any sentence that reveals internal negotiation history: a
-    precedent ID (P1, P4, ...), the word "precedent", an internal date, or
-    another customer's name. If nothing survives, fall back to a generic
-    acceptance rather than an empty draft."""
+    precedent ID (P1, P4, ...), the word "precedent", an internal date,
+    another customer's name, or an internal-policy closing line. If nothing
+    survives, fall back to a generic acceptance rather than an empty draft."""
     kept = []
+    internal_aliases = _internal_aliases(internal_names)
     for sentence in _SENTENCE_BOUNDARY_RE.split(text):
         lowered = sentence.lower()
-        if _PRECEDENT_ID_RE.search(sentence) or _ISO_DATE_RE.search(sentence):
+        if _PRECEDENT_ID_RE.search(sentence) or _INTERNAL_DATE_RE.search(sentence):
             continue
-        if "precedent" in lowered:
+        if "precedent" in lowered or _INTERNAL_CLOSER_RE.search(sentence):
             continue
-        if any(name.lower() in lowered for name in internal_names):
+        if any(re.search(rf"\b{re.escape(alias)}\b", lowered) for alias in internal_aliases):
             continue
         kept.append(sentence.strip())
     return " ".join(s for s in kept if s).strip() or _FALLBACK_DRAFT

@@ -6,11 +6,14 @@ compared clause by clause against the house template. Anything unchanged is fast
 anything seen before arrives with the matching precedent and what was agreed last time, and
 anything novel goes to the top of the queue for a proper read.
 
+That is the first stage, not the ceiling. Once lawyers have corrected it on real work and
+agreed the policy, clean, repeatable cases can move into supervised and then bounded
+automation. People still approve new precedents, own the limits and review exceptions.
+
 Verdicts are deterministic: similarity scores with thresholds, checked against
-machine-readable precedent limits. A language model is used only where it cannot cause harm,
-drafting reply wording and adding checks that can raise a contract's review priority but
-never lower it. The design rationale, including why the verdict path deliberately contains
-no language model, is in [PLAN.md](PLAN.md).
+machine-readable precedent limits. The optional language model cannot lower review priority
+or send output. It drafts wording for a lawyer to edit and adds checks that can only raise
+priority. The design rationale is in [PLAN.md](PLAN.md).
 
 **Run it** (offline, no API keys; the model layer replays from a committed cache):
 
@@ -22,7 +25,7 @@ python evals/run_evals.py                # score against ground truth -> evals/r
 python -m pytest tests/                  # unit + end-to-end tests, incl. cached --llm replay
 ```
 
-All five stages are implemented and tested (173 tests). End-to-end tests pin every sample
+All five stages are implemented and tested (183 tests). End-to-end tests pin every sample
 contract to its expected verdict, both deterministically and via cached `--llm` replay. The
 worked example below is captured output from a real run.
 
@@ -93,9 +96,9 @@ say cap removal is never acceptable, so it lands RED.
 - `output/queue.json`: the roll-up. Worst clause verdict wins (any RED means RED, else any
   AMBER means AMBER, else GREEN), with ambers weighted by clause risk (liability outranks
   notices).
-- `output/queue_report.html`: the page a lawyer opens Monday morning. Queue sorted RED,
-  AMBER, GREEN; each row expands to its clauses; every verdict carries its score and
-  citation.
+- `output/queue_report.html`: the page a lawyer opens. RED, AMBER and GREEN are separate
+  clickable buckets. Each contract shows why it is there, any nearest precedent and any
+  model-generated draft before the clause table.
 
 ### p5 model layer (`pipeline/p5_llm_context/`, optional `--llm` flag)
 
@@ -107,19 +110,20 @@ distinct "additional model check" and "suggested reply" boxes.
 Two hard rules, enforced in code rather than in the prompt: annotations can raise a
 contract's review priority, never lower a verdict (so a contract engineered to talk to the
 model can only cost minutes, not get itself approved), and drafts are display-only; nothing
-is sent by the system. Draft wording is also sanitised before display: it is written to be
-sent to a counterparty, so precedent IDs, other customers' names and internal negotiation
-dates are removed from it. The lawyer still sees the precedent itself in the report row.
+is sent by the system. Draft wording is also sanitised before display: sentences containing
+precedent IDs, known customer names, date-like negotiation references or generic
+internal-policy closers are removed. The lawyer still sees the precedent itself in the
+report row.
 
-The model is a small local instruct model (via Ollama), so the model layer keeps the
+The model is local (via Ollama), so the model layer keeps the
 "nothing leaves the building" property: no API, no key, no network. Each run's responses are
 cached in `fixtures/llm_cache/` (committed), which makes runs reproducible and lets the
 pipeline replay `--llm` on a machine without the model installed; a test enforces this with
 a transport that fails on any network attempt. **Caution:** cached files contain the
 prompts, and prompts contain contract text. That is fine here because every contract is
 synthetic; when running against real contracts, point `--cache-dir` at a location outside
-any tracked tree. `evals/models.md` records a comparison of two local models on the probe
-cases, the experiment behind trusting a small model with an escalation-only job.
+any tracked tree. `evals/models.md` records a four-case comparison of two local models and
+shows how unusable responses are handled.
 
 ---
 
@@ -170,14 +174,14 @@ What each row shows:
   limited to two hundred and fifty thousand pounds (GBP 250,000)…"*
 - **#6 Acme.** Cosmetic edits only; every precondition met; fast-track.
 
-Two findings from the live iterations, kept because they shaped the design. First: without
+Two findings shaped the design. First: without
 precedent context in its prompt, the model check re-flagged every already-cleared AMBER
 (four false escalations); telling it what the precedent match already accounts for cut the
 noise to zero with the true positive intact. Second: given discretion, the draft model
 substituted the precedent's £500k ceiling for the counterparty's actual £250k ask; the fix
 was to remove its discretion entirely, so the limits check makes the accept/counter decision
-and the model only words it. Both point the same way: the work is designing the model's
-context and authority, not adding a model to the pipeline.
+and the model only words it. The result is a narrower model role with explicit context and
+no decision authority.
 
 ---
 
@@ -186,7 +190,7 @@ context and authority, not adding a model to the pipeline.
 | Path | Contents |
 |---|---|
 | [PLAN.md](PLAN.md) | design: framing, retrieval design, data model, eval design, scale path |
-| [onepager.html](onepager.html) | the lawyer-facing page: what it does, what it never does |
+| [submission_overview.html](submission_overview.html) | submission guide: plan, implementation, evidence and file map |
 | `data/templates/` | the house NDA the diff runs against |
 | `data/sample_contracts/` | six synthetic contracts: one clean, one redlined, one nasty, three probes (semantic flip, structural damage, prompt injection) |
 | `data/precedents.json` | 10 past negotiations: prose + machine-checkable limits + direction |

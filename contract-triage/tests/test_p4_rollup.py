@@ -2,7 +2,13 @@
 "nothing flagged" is not the same claim as "safe to fast-track"."""
 import pytest
 
-from pipeline.p4_prioritisation import build_queue, contract_result, worst
+from pipeline.p4_prioritisation import (
+    build_queue,
+    contract_result,
+    effective_rag,
+    render_report,
+    worst,
+)
 
 HEADINGS = {n: f"H{n}" for n in range(1, 11)}
 HEADINGS[5] = "Compelled Disclosure"
@@ -157,3 +163,34 @@ class TestQueueOrder:
         assert first["overall"] == "GREEN"  # base verdict untouched
         assert first["second_opinion"] == "RED"
         assert second["second_opinion"] is None
+        assert effective_rag({"overall": "RED", "second_opinion": "AMBER"}) == "RED"
+        assert effective_rag({"overall": "AMBER", "second_opinion": "AMBER"}) == "AMBER"
+
+        red_name = "stale.txt"
+        stale = {
+            "queue": [{
+                "position": 1,
+                "contract": red_name,
+                "counterparty": "Stale Ltd",
+                "overall": "RED",
+                "second_opinion": "AMBER",
+                "reasons": ["red stays red"],
+            }]
+        }
+        report = render_report(
+            stale,
+            [{
+                "contract": red_name,
+                "counterparty": "Stale Ltd",
+                "clauses": [],
+                "findings": [],
+            }],
+        )
+        red_start = report.index('<details class="bucket bucket-red"')
+        amber_start = report.index('<details class="bucket bucket-amber"')
+        green_start = report.index('<details class="bucket bucket-green"')
+        red_section = report[red_start:amber_start]
+        amber_section = report[amber_start:green_start]
+        assert '<span class="bucket-count">1 contract</span>' in red_section
+        assert '<span class="bucket-count">0 contracts</span>' in amber_section
+        assert "Review priority" not in report

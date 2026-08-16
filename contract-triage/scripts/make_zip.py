@@ -5,11 +5,11 @@ under poc/. Excludes .git, task-tracking history and repo housekeeping.
 
   contract-triage-submission.zip
   ├── README.md          start here: what this is, how to run it
+  ├── SUBMISSION_OVERVIEW.html  four-page guide to the submission
+  ├── SUBMISSION_OVERVIEW.pdf   required at the repo top level
+  ├── DEMO.html          the queue report, ready to open
   ├── PLAN.md            design and decision record
   ├── RESULTS.md         evaluation results and known limitations
-  ├── DEMO.html          the queue report, ready to open
-  ├── ONE_PAGER.html     legal-team summary
-  ├── ONE_PAGER.pdf      (included when present at the repo top level)
   ├── WALKTHROUGH.mp4    (included when present at the repo top level)
   └── poc/               the full project (git-tracked files)
 
@@ -32,28 +32,29 @@ PROJECT_PREFIX = "contract-triage/"
 
 # (arcname, source path relative to REPO)
 ROOT_PRESENTATION = (
+    ("SUBMISSION_OVERVIEW.html", "submission_overview.html"),
+    ("DEMO.html", "output/queue_report.html"),
     ("PLAN.md", "PLAN.md"),
     ("RESULTS.md", "evals/results.md"),
-    ("DEMO.html", "output/queue_report.html"),
-    ("ONE_PAGER.html", "onepager.html"),
 )
 
-# Media produced outside the pipeline; packaged when present at the top level.
-OPTIONAL_MEDIA = ("ONE_PAGER.pdf", "WALKTHROUGH.mp4")
+# The overview PDF is part of the submission. The walkthrough remains optional
+# because it has to be recorded by the applicant.
+REQUIRED_MEDIA = ("SUBMISSION_OVERVIEW.pdf",)
+OPTIONAL_MEDIA = ("WALKTHROUGH.mp4",)
 
 ROOT_README = """\
 # Contract Triage submission
 
-A triage system for routine commercial contracts: it sorts the incoming queue so the
-legal team reads exceptions instead of everything. Start with these files:
+A working proof of concept for triaging routine NDAs. Recommended reading order:
 
 | File | What it is |
 |---|---|
-| DEMO.html | The queue report a lawyer would open. Open it in a browser. |
-| ONE_PAGER.html | One-page summary for the legal team. |
-| PLAN.md | The design and the decisions behind it. |
-| RESULTS.md | Evaluation results, including known limitations. |
-| poc/ | The full working project: pipeline, data, tests, evals. |
+| [SUBMISSION_OVERVIEW.pdf](SUBMISSION_OVERVIEW.pdf) | Start here: the plan, built solution, evidence and archive map. |
+| [DEMO.html](DEMO.html) | Open this in a browser to see the lawyer's prioritised queue. |
+| [PLAN.md](PLAN.md) | The problem framing, design decisions and production path. |
+| [RESULTS.md](RESULTS.md) | The complete evaluation, including the miss and known limitations. |
+| [poc/](poc/) | The working project: pipeline, synthetic data, tests and evals. |
 
 ## Run it
 
@@ -88,6 +89,15 @@ def poc_arcname(tracked_path: str) -> str | None:
     return "poc/" + tracked_path[len(PROJECT_PREFIX):]
 
 
+def root_presentation_bytes(arcname: str, source: Path) -> bytes:
+    """Read a root presentation file, fixing links that change at archive root."""
+    content = source.read_bytes()
+    if arcname == "PLAN.md":
+        content = content.replace(b"(evals/results.md)", b"(RESULTS.md)")
+        content = content.replace(b"(README.md)", b"(poc/README.md)")
+    return content
+
+
 def submission_entries(toplevel: Path) -> list[tuple[Path, str]]:
     """(source path, arcname) pairs: presentation files first, then poc/."""
     entries: list[tuple[Path, str]] = []
@@ -96,6 +106,13 @@ def submission_entries(toplevel: Path) -> list[tuple[Path, str]]:
         if not source.exists():
             raise SystemExit(f"REFUSING to package: missing presentation file {source}")
         entries.append((source, arcname))
+    for name in REQUIRED_MEDIA:
+        source = toplevel / name
+        if not source.exists():
+            raise SystemExit(f"REFUSING to package: missing required file {source}")
+        if not source.is_file() or source.stat().st_size == 0:
+            raise SystemExit(f"REFUSING to package: empty required file {source}")
+        entries.append((source, name))
     for name in OPTIONAL_MEDIA:
         source = toplevel / name
         if source.exists():
@@ -136,8 +153,12 @@ def main() -> int:
 
     with zipfile.ZipFile(args.out, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("README.md", ROOT_README)
+        presentation_arcnames = {name for name, _ in ROOT_PRESENTATION}
         for path, arcname in entries:
-            zf.write(path, arcname)
+            if arcname in presentation_arcnames:
+                zf.writestr(arcname, root_presentation_bytes(arcname, path))
+            else:
+                zf.write(path, arcname)
 
     digest = hashlib.sha256(args.out.read_bytes()).hexdigest()
     print(f"\nmanifest ({len(entries) + 1} files):")

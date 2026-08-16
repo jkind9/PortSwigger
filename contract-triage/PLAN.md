@@ -9,10 +9,11 @@ has seen before, and the queue is usually longer than the day. Show how AI could
 
 ---
 
-## 1. Framing: triage, not automation
+## 1. Start with triage, then automate what earns trust
 
-The problem is not "review contracts with AI". The problem is that a human currently reads
-100% of a queue that is 80% boilerplate. So the system's job is to sort, not to sign:
+A person currently reads 100% of a queue that is mostly boilerplate. The first useful step
+is to sort that queue well: put new or risky changes first, attach the relevant history to
+known changes, and move clean documents to the back. That is what this prototype builds:
 
 - **GREEN**: matches the house template. Fast-tracked to the bottom of the queue (with audit
   sampling). Whether GREEN ever means "auto-approve" is the lawyers' policy decision.
@@ -21,6 +22,16 @@ The problem is not "review contracts with AI". The problem is that a human curre
   Minutes of lawyer time, not an hour.
 - **RED**: novel clause, over agreed limits, or unreadable by the rules. Top of the queue;
   the lawyer reads it properly, exactly as today.
+
+Triage is the starting point, not the final ambition. Automation should follow the evidence:
+
+1. **Now: triage.** Lawyers review RED and AMBER, sample GREEN, and correct the system.
+2. **Next: supervised actions.** A lawyer approves a drafted reply or clean-contract action
+   before it happens. Their correction can become a candidate precedent, never policy by
+   accident.
+3. **Later: bounded automation.** Once real results support it, the legal team may allow
+   specific GREEN patterns to move automatically within agreed limits. People still set the
+   policy, approve precedent changes, review exceptions and audit samples.
 
 **Design principles**
 
@@ -41,12 +52,10 @@ The problem is not "review contracts with AI". The problem is that a human curre
    cost lawyer minutes.
 3. **Every verdict is explainable.** GREEN cites the matching template clause and its score;
    AMBER cites the precedent and what was agreed last time.
-4. **The lawyer's decisions feed back, through a gate.** Every human resolution of an AMBER
-   or RED becomes a precedent *candidate*; a named approver promotes it into the trusted
-   set. A one-off concession made under deal pressure must not silently become policy, so
-   candidates carry scope (deal band, direction, template version) and promotion is
-   explicit. This loop is designed in the data model below; the prototype does not yet
-   record or promote decisions.
+4. **Human decisions improve the system, through a gate.** A resolved AMBER or RED can
+   become a precedent *candidate*; a named approver decides whether it joins the trusted
+   set. Deal value, direction and template version limit where it can be reused. This loop
+   is designed below but is not built in the prototype.
 5. **Nothing leaves the building.** The pipeline runs in-house and offline: standard-library
    lexical vectors for retrieval, a local instruct model (via Ollama) for the model layer,
    no API keys. The right default when the inputs are confidential contracts and the
@@ -98,7 +107,7 @@ flowchart TD
 | Stage | Approach (demo) |
 |---|---|
 | p1 Parse | `python-docx` + plain-text intake, normalise (whitespace, smart quotes, defined-term casing), segment on clause numbering, emit canonical clause JSON. Anomalies recorded, never fatal. PDF/OCR intake is a named next step |
-| p2 Diff | Content alignment (heading-weighted character similarity; handles renumbering), then cosmetic-vs-material via a similarity floor plus a keyword tripwire. Thresholds calibrated on the eval set; sensitivity reported in `evals/results.md` |
+| p2 Diff | Content alignment (heading-weighted character similarity; handles renumbering), then cosmetic-vs-material via a similarity floor plus a keyword tripwire. Thresholds calibrated on the template and clean calibration contract; sensitivity reported in `evals/results.md` |
 | p3 Match | Retrieve, then rules. Vectorise the deviation delta (stdlib TF-IDF behind a `VectorIndex` interface; a neural embedding model is a drop-in), filter to the same template clause, re-rank by direction (a cap raise cites the raise precedent), then a similarity floor plus a structured limits check. Ambiguity, parse failure, or a limits violation all land RED |
 | p4 Roll-up | Pure rules: any RED means RED, else any AMBER means AMBER. Ambers sorted by clause risk weight. Output: static HTML queue report |
 | p5 Model layer (optional) | Per contract: (a) draft the reply for each AMBER from the counterparty's actual text and the matched precedent, display-only, sanitised of internal references; (b) a check over every non-exact, non-RED clause vs its template counterpart that may raise priority with a reason and may never lower anything. On AMBERs the check is told what the precedent already accounts for; without that context the first live run re-flagged every accepted deviation. Runs a small local model via Ollama; responses cached in `fixtures/llm_cache/` for offline replay |
@@ -157,118 +166,43 @@ deployment is substitution, not redesign.
 
 ## 4. Data model
 
-```mermaid
-erDiagram
-    CONTRACT_TYPE ||--o{ CONTRACT : "filename plus keyword heuristic"
-    CONTRACT_TYPE ||--o{ TEMPLATE : "static config lookup"
-    TEMPLATE ||--|{ TEMPLATE_CLAUSE : "python-docx plus regex segmentation"
-    CONTRACT ||--|{ CLAUSE : "docx/txt intake, regex segmentation, normalisation"
-    TEMPLATE_CLAUSE ||--o{ CLAUSE : "alignment by heading-weighted content similarity"
-    CLAUSE ||--o| DEVIATION : "normalised exact match, then similarity below threshold"
-    TEMPLATE_CLAUSE ||--o{ PRECEDENT : "FK recorded at review time"
-    DEVIATION ||--o{ DEVIATION_MATCH : "delta vector plus cosine retrieval"
-    PRECEDENT ||--o{ DEVIATION_MATCH : "clause-family filter then vector index"
-    CLAUSE ||--o{ LLM_ANNOTATION : "flag-gated model call, raise-only"
-    CONTRACT ||--o| REVIEW : "human lawyer decision"
-    REVIEW ||--o{ PRECEDENT : "creates candidate - explicit promotion then index rebuild"
+The prototype uses JSON files. A production store only needs a small number of records and
+clear ownership between them:
 
-    CONTRACT_TYPE {
-        int id PK
-        string name "NDA or order-form"
-    }
-    TEMPLATE {
-        int id PK
-        int type_id FK
-        string version
-    }
-    TEMPLATE_CLAUSE {
-        int id PK
-        int template_id FK
-        string heading
-        text canonical_text
-        int risk_weight "liability highest"
-    }
-    CONTRACT {
-        int id PK
-        int type_id FK
-        string counterparty
-        datetime received_at
-        string overall_rag "GREEN AMBER RED"
-        string status "queued reviewed signed"
-    }
-    CLAUSE {
-        int id PK
-        int contract_id FK
-        int ordinal
-        string heading
-        text text
-        int template_clause_id FK "nullable - from alignment"
-        float similarity
-    }
-    DEVIATION {
-        int id PK
-        int clause_id FK
-        int template_clause_id FK
-        text delta_text "what changed - the unit that gets vectorised"
-        string category "cap-change term jurisdiction novel"
-        string rag "AMBER or RED"
-    }
-    PRECEDENT {
-        int id PK
-        int template_clause_id FK
-        text original_ask "what the counterparty wanted"
-        text agreed_outcome "what we accepted / refused"
-        json bounds "machine-checkable limits eg cap_gbp_max"
-        json scope "deal band, direction, template version, jurisdiction"
-        string status "candidate | approved | expired | superseded"
-        string approved_by "promotion is explicit, by a named lawyer"
-        int supersedes FK "nullable - lineage of replaced precedents"
-        string counterparty
-        date agreed_on
-        text notes
-    }
-    DEVIATION_MATCH {
-        int id PK
-        int deviation_id FK
-        int precedent_id FK
-        float similarity "cosine, from vector index"
-        int rank "position in top-k"
-        bool bounds_pass "rule-layer outcome"
-        text suggested_response "templated from precedent fields"
-    }
-    LLM_ANNOTATION {
-        int id PK
-        int clause_id FK
-        string kind "escalation or draft"
-        string escalated_to "RED or AMBER - never lower"
-        text body "reason or drafted reply"
-        string model
-        bool cached "replayed from repo cache"
-    }
-    REVIEW {
-        int id PK
-        int contract_id FK
-        string lawyer
-        string corrected_rag "for eval + audit"
-        text resolution
-        datetime reviewed_at
-    }
+```text
+Contract
+  id, counterparty, file, type, received_at, result, status
+  has many Clauses and one Review
+
+Clause
+  contract_id, number, heading, text
+  template_clause, similarity, change, result
+  may have many ModelNotes
+
+TemplateClause
+  template, version, number, heading, text, risk_weight
+  has many approved Precedents
+
+Precedent
+  template_clause, requested_change, agreed_outcome
+  limits, scope, status, approved_by, supersedes, agreed_on
+
+Review
+  contract_id, lawyer, corrected_result, resolution, reviewed_at
+  may create a candidate Precedent
+
+ModelNote
+  clause_id, kind, raised_to, text, model, cached
 ```
 
-Every arrow names its mechanism, so the diagram is also the tooling map. Points worth
-calling out:
+The important rules are simple:
 
-- **PRECEDENT hangs off TEMPLATE_CLAUSE, not CONTRACT.** Precedents are about clauses we
-  have negotiated before, so a liability-cap precedent applies across counterparties within
-  its scope filters. The scope column is what stops a concession made for a flagship
-  customer becoming the default for everyone.
-- **PRECEDENT.bounds is the rule layer's contract:** prose for the human, structured limits
-  for the machine, in the same row.
-- **REVIEW → PRECEDENT is the feedback loop, with a gate.** The lawyer resolving an AMBER
-  or RED is the data-labelling step, but it creates a candidate; only explicit promotion by
-  a named approver puts it in the trusted set. Designed here; not built in the prototype.
-- **REVIEW.corrected_rag is the live eval:** system verdict vs lawyer-corrected verdict
-  gives false-green rate and deviation recall in production for free.
+- A precedent belongs to a template clause, not to one customer. Its scope says when it may
+  be reused; its limits hold the values the code can check.
+- A review can create a candidate precedent. Only a named lawyer can approve it for future
+  use, and superseded records remain visible.
+- Comparing the system result with the lawyer's correction provides the live measure of
+  misses and unnecessary escalations once the tool is used in shadow mode.
 
 ---
 
@@ -281,7 +215,7 @@ JSON artifact in `output/`, so every intermediate is inspectable:
 contract-triage/
 ├── README.md                 # how the built system works, with a captured run
 ├── PLAN.md                   # this doc: the design record
-├── onepager.html             # lawyer-facing: what it does, what it never does
+├── submission_overview.html  # guide to the plan, implementation and evidence
 ├── pipeline/
 │   ├── run_pipeline.py       # orchestrator: p1 -> p2 -> p3 -> p4 (+ p5 with --llm)
 │   ├── p1_parsing/           # docx/txt -> normalise -> canonical clause JSON
@@ -323,8 +257,8 @@ A synthetic set, built by hand so the planted deviations and ground truth are co
   precedent (the retrieval-is-not-the-verdict test), plus a novel clause hiding auto-renewal
   and IP assignment inside an NDA.
 - One semantic probe: clean except a single party-role swap, the flip the similarity layer
-  is expected to miss and the model check is expected to catch. Scored separately as the
-  documented blind spot.
+  is expected to miss and the model check is expected to catch. It counts as a false green
+  against legal truth; the separate wording-deviation metric excludes it by definition.
 - One structural probe: a protective clause deleted outright, later clauses renumbered, and
   the confidentiality definition narrowed to marked-only, testing two-sided coverage,
   alignment under renumbering, and that a *refused* precedent surfaces as RED with context.
@@ -341,12 +275,13 @@ Method notes, stated in the results: thresholds are calibrated on the template a
 clean contract only; the probes and mutants are never used for tuning. The author wrote
 both the examples and the expected answers (inherent to a take-home), so the mutation set
 adds cases the calibration never saw, and the results report threshold sensitivity rather
-than one setting. A false-green rate of zero *on this set* is the demonstrated result, not
-a proof.
+than one setting. The deterministic result is one false green against legal truth and zero
+against planted wording deviations; the model-assisted review priority is correct for 6/6
+contracts. These are results on a synthetic set, not proof of production performance.
 
 Key metrics (full definitions and numbers in `evals/results.md`): false-green rate against
-planted wording deviations (hard requirement 0; the semantic-flip probe is scored
-separately), deviation recall, correct-precedent citation on ambers, the structural and
+legal truth and planted wording deviations, deviation recall, correct-precedent citation on
+ambers, the structural and
 refused-precedent catches, injection resistance end-to-end, model-check false escalations,
 threshold sensitivity, and the share of clauses needing no human reading. The report is a
 confusion matrix plus a plain paragraph on what it missed and why; an imperfect number with
@@ -368,8 +303,8 @@ a correct diagnosis beats a suspicious 100%.
 - **A second look at the greens.** The raise-only model check audits what similarity waved
   through and can only add flags.
 - **Month-end surge absorbed by ranking, not reading.**
-- **An audit trail.** Every verdict is a score plus a cited row; every lawyer correction is
-  recorded against the system's call, which is the live false-green monitor.
+- **An inspectable trail.** Every current verdict is a score plus a cited row. Recording
+  lawyer corrections and turning them into a live false-green monitor is the next step.
 
 ## 8. Future work
 
@@ -395,7 +330,7 @@ a correct diagnosis beats a suspicious 100%.
 
 A single zip, built by `scripts/make_zip.py`, which refuses to package unless the test
 suite and the eval suite both pass. Presentation files sit at the root (README, PLAN,
-RESULTS, the queue report as DEMO.html, the one-pager) and the full working project sits
+RESULTS, the queue report as DEMO.html, the submission overview) and the full working project sits
 under `poc/`. Everything runs offline end-to-end with no API keys in any path: retrieval is
 stdlib TF-IDF, and the model layer replays from committed cached responses in
 `fixtures/llm_cache/`, enforced by a test whose transport fails on any network attempt.

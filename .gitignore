@@ -5,5 +5,5 @@ __pycache__/
 venv/
 .env
 *.zip
-ONE_PAGER.pdf
+SUBMISSION_OVERVIEW.pdf
 WALKTHROUGH.mp4

@@ -49,6 +49,11 @@ class TestDeterministicEndToEnd:
         # deterministic run: no model-check annotations, no raised priorities
         assert "Additional model check" not in report
         assert "Review priority" not in report
+        assert 'class="bucket bucket-red"' in report
+        assert "3 contracts" in report
+        assert "Needs review" in report
+        assert "Known changes" in report
+        assert "No issues found" in report
 
     def test_rerun_is_deterministic(self, tmp_path):
         first = run(REPO / "data", tmp_path / "a")

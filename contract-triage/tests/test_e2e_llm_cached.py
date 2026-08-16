@@ -89,9 +89,13 @@ class TestCachedLlmEndToEnd:
     def test_report_shows_initial_result_and_review_priority(self, llm_queue):
         _, out = llm_queue
         report = (out / "queue_report.html").read_text(encoding="utf-8")
-        assert "Initial result:" in report and "Review priority:" in report
-        assert "Suggested reply" in report
-        assert "Additional model check, clause 3: raised to RED" in report
+        assert "Initial result" in report and "Review priority" in report
+        assert "Draft reply (model-generated)" in report
+        assert "Model check, clause 3: raised to RED" in report
+        assert 'class="bucket bucket-red"' in report
+        assert "4 contracts" in report
+        assert "Nearest precedent" in report
+        assert "Purple boxes" not in report
 
     def test_drafts_contain_no_internal_references(self, llm_queue):
         # Draft wording is written to be sent to a counterparty: no precedent
