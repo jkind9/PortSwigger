@@ -106,9 +106,9 @@ def run_mutations() -> tuple[list[str], str]:
             tmp.unlink()
 
     summary = (
-        f"{len(mutants)} mechanically generated mutants of the clean contract; "
-        f"{hits}/{len(mutants)} land at their derived verdict. Misses are listed below "
-        "rather than removed from the set."
+        f"{len(mutants)} machine-made variants of the clean contract; "
+        f"{hits}/{len(mutants)} came out at their expected colour. Misses are listed "
+        "below rather than removed from the set."
     )
     return lines, summary
 
