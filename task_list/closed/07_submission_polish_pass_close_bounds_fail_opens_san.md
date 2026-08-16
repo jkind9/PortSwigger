@@ -1,7 +1,7 @@
 ---
 id: "07"
 title: Submission polish pass: close bounds fail-opens, sanitise drafts, evals-gated zip restructure, de-AI language
-status: in_progress
+status: closed
 priority: HIGH
 type: bug
 blocked_by: []
@@ -161,13 +161,21 @@ Approach notes:
 
 | field | value |
 |---|---|
-| closing commit | (fill in) |
-| files changed | (fill in) |
-| test | (fill in) |
-| before / after | (fill in) |
-| result | (fill in) |
+| closing commit | 78c22c0 |
+| files changed | 44 (bounds.py, judge.py, autofill.py, annotate.py, run_pipeline.py, report.py, rollup.py, make_zip.py, prune_llm_cache.py, run_evals.py, bench_models.py, mutate.py, PLAN.md, README.md, onepager.html, 5 test files + new test_make_zip.py, regenerated output/ + results.md + models.md, fixtures/llm_receipts -> fixtures/llm_cache rename) |
+| test | 173 passed (was 155; +18: 6 bounds, 8 judge/sanitiser, 5 make_zip/e2e, minus renames). All new tests confirmed red-first against the pre-change code (11 failures reproduced, then green). Clean-extraction smoke test: unzip to temp, 173 pass + run_evals exit 0 from poc/. |
+| before / after | Before: 3 fail-open bounds passes (mixed copies / negated flow-down / all-info survival), globex clause-10 draft leaked "P4 (Caledonia Systems Ltd, 2024-09-15)", zip gated on pytest only, archive carried task_list + BUILD_LOG, attention metric 9/59. After: all 3 cases violation (test-pinned), all drafts free of precedent IDs/internal names/dates (e2e-pinned), zip gated on pytest AND evals with presentation-root + poc/ layout, no task history in archive, attention metric 9/61. Old zip sha256 6129CE...52C2 (165,903 B); new zip sha256 d28d33a64ffe76012b73c1bf65554350a69deb5899a70c6c24aa506c37366182 (230,046 B, incl. ONE_PAGER.pdf). |
+| result | Shipped. All review blockers addressed except the walkthrough video (needs a human screen capture). |
 
 Notes / caveats / follow-ups:
 
 - WALKTHROUGH.mp4 cannot be produced by this pass (screen capture needs a human); the zip
-  builder picks it up automatically once it exists at repo root.
+  builder picks it up automatically from the repo top level once it exists, then rebuild
+  with `python scripts/make_zip.py` (new hash will print).
+- ONE_PAGER.pdf is generated from onepager.html via headless Edge and is git-ignored;
+  regenerate with: msedge --headless --print-to-pdf=ONE_PAGER.pdf onepager.html.
+- Prompt strings and amber pass-reason wording were deliberately left byte-identical so the
+  committed model-response cache (fixtures/llm_cache) still replays offline; the draft
+  sanitiser runs on model OUTPUT for the same reason.
+- PLAN.md is 3,360 words including diagrams/tables (prose roughly halved from 4,392);
+  README.md 1,782 including the captured run. Further cuts would drop content, not padding.
