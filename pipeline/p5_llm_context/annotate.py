@@ -1,0 +1,54 @@
+"""p5 orchestration: which clauses get which LLM treatment.
+
+Judged: every clause whose text differs from its template counterpart and is
+not already RED — cosmetic rows (the blind-spot zone) and AMBER deviations.
+Exact matches are skipped on principle: identical text cannot hide semantics.
+Drafted: every AMBER with a precedent suggested response.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from pipeline.p1_parsing import ParsedDocument
+
+from .autofill import draft_reply
+from .client import OllamaClient
+from .judge import judge_clause
+
+DEFAULT_CACHE = Path(__file__).parent / "cache"
+
+
+def annotate_contract(
+    result: dict,
+    template: ParsedDocument,
+    model: str,
+    cache_dir: Path | None = None,
+    transport=None,
+) -> list[dict]:
+    client = OllamaClient(model, cache_dir or DEFAULT_CACHE, transport=transport)
+    template_text = {c.ordinal: c.text for c in template.clauses}
+
+    annotations: list[dict] = []
+    for clause in result["clauses"]:
+        needs_judging = clause["status"] != "match" and clause["rag"] != "RED"
+        if needs_judging:
+            annotation = judge_clause(
+                client,
+                template_text[clause["template_clause"]],
+                clause["text"],
+                clause["rag"],
+                clause["ordinal"],
+            )
+            if annotation is not None:
+                annotations.append(annotation)
+        if clause["rag"] == "AMBER" and clause["suggested_response"]:
+            annotations.append(
+                draft_reply(
+                    client,
+                    clause["heading"] or f"clause {clause['ordinal']}",
+                    clause["delta"] or "",
+                    clause["suggested_response"],
+                    clause["ordinal"],
+                )
+            )
+    return annotations

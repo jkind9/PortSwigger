@@ -40,6 +40,7 @@ def contract_result(
             {
                 "ordinal": clause["ordinal"],
                 "heading": clause["heading"],
+                "text": clause["text"],
                 "template_clause": clause["template_clause"],
                 "similarity": clause["similarity"],
                 "status": clause["status"],
