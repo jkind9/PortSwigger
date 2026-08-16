@@ -91,16 +91,18 @@ class TestRaiseOnlyRule:
         assert judge_clause(client, "t", "c", "RED", ordinal=1) is None
         assert calls == []
 
-    def test_string_false_is_not_an_escalation(self, tmp_path):
-        # bool("false") is True in Python; the parser must not fall for it.
+    def test_string_false_is_a_judge_error(self, tmp_path):
+        # A quoted boolean is not valid output under the model contract.
         ann = self._judge(
             tmp_path, '{"escalate": "false", "to": "RED", "reason": "should be ignored"}'
         )
-        assert ann is None
+        assert ann["kind"] == "judge_error"
+        assert ann["escalated_to"] is None
 
-    def test_string_true_is_accepted_as_boolean(self, tmp_path):
+    def test_string_true_is_a_judge_error(self, tmp_path):
         ann = self._judge(tmp_path, '{"escalate": "true", "to": "RED", "reason": "swap"}')
-        assert ann["escalated_to"] == "RED"
+        assert ann["kind"] == "judge_error"
+        assert ann["escalated_to"] is None
 
     def test_non_boolean_escalate_value_is_a_judge_error(self, tmp_path):
         ann = self._judge(tmp_path, '{"escalate": "yes", "to": "RED", "reason": "x"}')
@@ -163,6 +165,36 @@ class TestDraftSanitiser:
         )["body"]
         assert "2025-03-11" not in body
         assert body == "We accept the cap as proposed."
+
+    def test_written_internal_date_sentence_is_dropped(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the cap as proposed. The same figure was agreed on 11 March 2025.",
+        )["body"]
+        assert "March 2025" not in body
+        assert body == "We accept the cap as proposed."
+
+    def test_slash_separated_internal_date_sentence_is_dropped(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the cap as proposed. The same figure was agreed on 11/03/2025.",
+        )["body"]
+        assert "11/03/2025" not in body
+        assert body == "We accept the cap as proposed."
+
+    def test_generic_internal_policy_closer_is_dropped(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the proposed term. This acceptance is in line with our policy and prior agreements.",
+        )["body"]
+        assert body == "We accept the proposed term."
+
+    def test_lowercase_precedent_id_sentence_is_dropped(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the proposed term. This follows p4.",
+        )["body"]
+        assert body == "We accept the proposed term."
 
     def test_fully_internal_draft_falls_back_to_a_generic_acceptance(self, tmp_path):
         body = self._draft(tmp_path, "Per precedent P1, accept.")["body"]
