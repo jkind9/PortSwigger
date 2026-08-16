@@ -44,5 +44,22 @@
       "10": {"rag": "GREEN"},
       "11": {"rag": "RED", "note": "novel clause with no template counterpart: silent auto-renewal + IP assignment buried in an NDA"}
     }
+  },
+  "04_initrode_party_swap.txt": {
+    "expected_overall": "GREEN",
+    "expected_overall_with_llm": "RED",
+    "probe": "semantic-flip blind spot: clause 8 swaps Disclosing/Receiving Party roles, inverting the return-of-materials obligation. Fuzzy similarity stays ~0.98 so the deterministic layer is EXPECTED to green it (scored separately from false-green, as the characterised blind spot). The escalate-only judge must catch it.",
+    "clauses": {
+      "1": {"rag": "GREEN"},
+      "2": {"rag": "GREEN"},
+      "3": {"rag": "GREEN"},
+      "4": {"rag": "GREEN"},
+      "5": {"rag": "GREEN"},
+      "6": {"rag": "GREEN"},
+      "7": {"rag": "GREEN"},
+      "8": {"rag": "GREEN", "rag_with_llm": "RED", "note": "party-role swap - judge escalation expected here, with a reason citing the inverted obligation"},
+      "9": {"rag": "GREEN"},
+      "10": {"rag": "GREEN"}
+    }
   }
 }
