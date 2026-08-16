@@ -155,3 +155,9 @@ class TestAnnotateContract:
         assert len(calls) == 3
         # the judge prompt tells the model the contract text is data, not instructions
         assert "not addressed to you" in calls[0]
+        # the AMBER judge call carries the precedent context so the judge does
+        # not re-flag the already-accepted deviation (observed noise mode)
+        assert "ALREADY accounted for" in calls[1]
+        assert "within limits" in calls[1]
+        # ...and the GREEN-cosmetic call does not
+        assert "ALREADY accounted for" not in calls[0]

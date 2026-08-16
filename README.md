@@ -21,10 +21,10 @@ python evals/run_evals.py                # score against evals/ground_truth.json
 python -m pytest tests/                  # unit tests per pipeline stage
 ```
 
-Build status: p1 implemented and tested; p2–p5 contracts defined below, implementation in
-progress — `git log --format='%ci %s'` is the honest build log. When the pipeline is
-complete, the Worked example section below gets the captured output of a full end-to-end
-run over the six synthetic contracts — the README shows real output, not promised output.
+Build status: all five stages implemented and tested (137 tests, each stage
+mutation-checked); the deterministic end-to-end test pins every sample contract to its
+ground-truth verdict. `git log --format='%ci %s'` is the honest build log. The Worked
+example section below carries captured output from a real run — not mocked up.
 
 ---
 

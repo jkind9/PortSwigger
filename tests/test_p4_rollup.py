@@ -140,3 +140,20 @@ class TestQueueOrder:
             "red.txt", "amber_liability.txt", "amber_notice.txt", "green.txt",
         ]
         assert [q["position"] for q in queue["queue"]] == [1, 2, 3, 4]
+
+    def test_second_opinion_moves_a_green_up_without_rewriting_its_verdict(self):
+        def contract(name, **extra):
+            base = contract_result(
+                _dev_art(clauses=[_clause(1)], green=True),
+                {"source_file": "x.txt", "deviations": []}, HEADINGS,
+            )
+            return {**base, "contract": name, **extra}
+
+        plain_green = contract("plain_green.txt")
+        flagged_green = contract("flagged_green.txt", second_opinion="RED")
+        queue = build_queue([plain_green, flagged_green])
+        first, second = queue["queue"]
+        assert first["contract"] == "flagged_green.txt"
+        assert first["overall"] == "GREEN"  # base verdict untouched
+        assert first["second_opinion"] == "RED"
+        assert second["second_opinion"] is None

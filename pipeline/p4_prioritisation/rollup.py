@@ -104,14 +104,24 @@ def contract_result(
 
 
 def build_queue(results: list[dict]) -> dict:
-    """RED first (most red items first), then AMBER by risk weight, then GREEN."""
+    """RED first (most red items first), then AMBER by risk weight, then GREEN.
+
+    A p5 second opinion participates in ORDERING at its escalated severity —
+    a GREEN the judge flagged RED must not sit at the bottom of the queue —
+    but the base verdict is never rewritten: the row shows both."""
+
+    def effective(r: dict) -> str:
+        second = r.get("second_opinion")
+        if second and RAG_ORDER[second] > RAG_ORDER[r["overall"]]:
+            return second
+        return r["overall"]
 
     def sort_key(r: dict):
         reds = sum(1 for c in r["clauses"] if c["rag"] == "RED") + sum(
             1 for f in r["findings"] if f["rag"] == "RED"
         )
         return (
-            -RAG_ORDER[r["overall"]],
+            -RAG_ORDER[effective(r)],
             -reds,
             -r["amber_weight"],
             r["contract"],
@@ -125,6 +135,7 @@ def build_queue(results: list[dict]) -> dict:
                 "contract": r["contract"],
                 "counterparty": r["counterparty"],
                 "overall": r["overall"],
+                "second_opinion": r.get("second_opinion"),
                 "reasons": r["reasons"],
             }
             for i, r in enumerate(ordered)

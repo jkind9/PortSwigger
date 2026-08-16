@@ -1,0 +1,5 @@
+{
+  "model": "gpt-oss:20b",
+  "prompt": "You are drafting a short reply to a counterparty's requested contract change,\non behalf of an in-house legal team. Write 2-3 professional sentences accepting or\ncountering the change, strictly following the position in the precedent below. Do not\ninvent terms that are not in the precedent.\n\nCLAUSE: Term\nWHAT CHANGED: old: two (2) | new: three (3)\nPRECEDENT (our previously agreed position): Closest precedent P1 (Initech Ltd, 2025-03-11): Accepted. Three-year term agreed; confidentiality survival period unchanged at three years.\n\nReply with only the draft text, no preamble.",
+  "response": "We accept the amendment to extend the term to three (3) years. The confidentiality survival period remains unchanged at three (3) years. All other terms of the agreement remain as previously agreed."
+}

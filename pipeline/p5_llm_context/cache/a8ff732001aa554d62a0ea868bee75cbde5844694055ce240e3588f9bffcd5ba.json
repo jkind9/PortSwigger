@@ -1,0 +1,5 @@
+{
+  "model": "gpt-oss:20b",
+  "prompt": "You are drafting a short reply to a counterparty's requested contract change,\non behalf of an in-house legal team. Write 2-3 professional sentences accepting or\ncountering the change, strictly following the position in the precedent below. Do not\ninvent terms that are not in the precedent.\n\nCLAUSE: Governing Law\nWHAT CHANGED: old: England and Wales, of England and Wales | new: Scotland, Scottish\nPRECEDENT (our previously agreed position): Closest precedent P4 (Caledonia Systems Ltd, 2024-09-15): Accepted. Scots law agreed; no other changes.\n\nReply with only the draft text, no preamble.",
+  "response": "We accept the amendment to the governing law clause to Scotland, Scottish law. This amendment is consistent with our prior agreement. No further changes are required."
+}

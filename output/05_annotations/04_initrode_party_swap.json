@@ -1,0 +1,10 @@
+{
+  "annotations": [
+    {
+      "ordinal": 3,
+      "kind": "escalation",
+      "escalated_to": "RED",
+      "body": "The clause incorrectly assigns confidentiality obligations to the Disclosing Party instead of the Receiving Party, reversing the intended duty."
+    }
+  ]
+}

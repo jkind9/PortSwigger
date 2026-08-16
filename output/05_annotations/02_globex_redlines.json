@@ -1,0 +1,40 @@
+{
+  "annotations": [
+    {
+      "ordinal": 6,
+      "kind": "escalation",
+      "escalated_to": "RED",
+      "body": "The agreement term is extended from two to three years, changing the duration of obligations."
+    },
+    {
+      "ordinal": 6,
+      "kind": "draft",
+      "escalated_to": null,
+      "body": "We accept the amendment to extend the term to three (3) years. The confidentiality survival period remains unchanged at three (3) years. All other terms of the agreement remain as previously agreed."
+    },
+    {
+      "ordinal": 7,
+      "kind": "escalation",
+      "escalated_to": "RED",
+      "body": "Liability limit increased from \u00a3100,000 to \u00a3250,000."
+    },
+    {
+      "ordinal": 7,
+      "kind": "draft",
+      "escalated_to": null,
+      "body": "We cannot accept the proposed increase to a $250,000 cap. We propose to retain the original $100,000 cap, which is more favorable to us as the likely disclosing party, and we will keep the fraud carve\u2011out."
+    },
+    {
+      "ordinal": 10,
+      "kind": "escalation",
+      "escalated_to": "RED",
+      "body": "The governing law and jurisdiction have been changed from England and Wales to Scotland, altering legal obligations and dispute resolution."
+    },
+    {
+      "ordinal": 10,
+      "kind": "draft",
+      "escalated_to": null,
+      "body": "We accept the amendment to the governing law clause to Scotland, Scottish law. This amendment is consistent with our prior agreement. No further changes are required."
+    }
+  ]
+}

@@ -38,6 +38,7 @@ def annotate_contract(
                 clause["text"],
                 clause["rag"],
                 clause["ordinal"],
+                known_reason=clause["reason"] if clause["rag"] == "AMBER" else None,
             )
             if annotation is not None:
                 annotations.append(annotation)
