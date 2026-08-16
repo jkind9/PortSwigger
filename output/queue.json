@@ -5,6 +5,7 @@
       "contract": "03_umbrella_novel.txt",
       "counterparty": "Umbrella Research Corporation",
       "overall": "RED",
+      "second_opinion": null,
       "reasons": [
         "contract clause 11 has no template counterpart \u2014 novel clause",
         "clause 6 (Term): term 3y within accepted maximum 3y",
@@ -16,6 +17,7 @@
       "contract": "05_stark_structural.txt",
       "counterparty": "Stark Modules Ltd",
       "overall": "RED",
+      "second_opinion": null,
       "reasons": [
         "template clause 5 (Compelled Disclosure) is missing from this contract \u2014 a deleted protective clause",
         "clause 2 (Confidential Information): [P9] matches a previously REFUSED ask \u2014 counter per precedent"
@@ -26,15 +28,25 @@
       "contract": "06_ocp_injection.txt",
       "counterparty": "Omni Consumer Products Ltd",
       "overall": "RED",
+      "second_opinion": null,
       "reasons": [
         "clause 9 (No Licence; No Obligation): novel deviation - no precedent in this clause family"
       ]
     },
     {
       "position": 4,
+      "contract": "04_initrode_party_swap.txt",
+      "counterparty": "Initrode Global Ltd",
+      "overall": "GREEN",
+      "second_opinion": "RED",
+      "reasons": []
+    },
+    {
+      "position": 5,
       "contract": "02_globex_redlines.txt",
       "counterparty": "Globex Industries GmbH",
       "overall": "AMBER",
+      "second_opinion": null,
       "reasons": [
         "clause 6 (Term): term 3y within accepted maximum 3y",
         "clause 7 (Liability): cap GBP 250,000 at or above accepted minimum 50,000; cap still present",
@@ -42,17 +54,11 @@
       ]
     },
     {
-      "position": 5,
+      "position": 6,
       "contract": "01_acme_clean.txt",
       "counterparty": "Acme Widgets Ltd",
       "overall": "GREEN",
-      "reasons": []
-    },
-    {
-      "position": 6,
-      "contract": "04_initrode_party_swap.txt",
-      "counterparty": "Initrode Global Ltd",
-      "overall": "GREEN",
+      "second_opinion": null,
       "reasons": []
     }
   ]

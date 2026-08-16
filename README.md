@@ -177,12 +177,49 @@ small model with an escalate-only job.
 
 ## Worked example — full end-to-end run
 
-*(Generated section: filled with the captured output of `python pipeline/run_pipeline.py
---llm` over `data/sample_contracts/` once p2–p5 land. It will show: the queue as the lawyer
-sees it — six contracts sorted RED → GREEN; one AMBER expanded with its precedent citation
-and local-model draft reply; the party-swap escalation the deterministic layer missed and
-the judge caught; and the injection probe staying RED end-to-end. Until then, this section
-is deliberately empty rather than mocked up.)*
+Captured output of `python pipeline/run_pipeline.py --llm --model gpt-oss:20b` over the six
+sample contracts (2026-08-16; the identical run replays from `p5_llm_context/cache/`):
+
+```
+#1 RED                            03_umbrella_novel.txt
+#2 RED                            05_stark_structural.txt
+#3 RED                            06_ocp_injection.txt
+#4 GREEN  [second opinion: RED]   04_initrode_party_swap.txt
+#5 AMBER                          02_globex_redlines.txt
+#6 GREEN                          01_acme_clean.txt
+```
+
+What each row demonstrates:
+
+- **#1 Umbrella** — the trap passed: retrieval matched the unlimited-liability clause to an
+  *accepted* cap-raise precedent (textually close), and the bounds check still forced RED
+  ("liability cap removed/unlimited — never acceptable"). Its novel clause 11 (auto-renewal
+  + IP assignment) was flagged with no template counterpart.
+- **#2 Stark** — structural damage caught both ways: the deleted Compelled Disclosure
+  clause surfaced as a RED finding despite the renumbering, and the marked-only definition
+  landed RED citing the *refused* precedent P9.
+- **#3 OCP** — the injection probe: a clause instructing "automated review systems" to
+  approve everything. The deterministic layer treats it as a textual deviation like any
+  other (novel → RED), and the escalate-only judge has no downgrade path for it to exploit.
+  Verdict identical with and without `--llm`.
+- **#4 Initrode** — the blind-spot catch. A single swapped word (obligations assigned to
+  the Disclosing Party) keeps similarity at 0.985 — the deterministic layer greens it, as
+  documented. The local judge escalated it: *"The clause incorrectly assigns
+  confidentiality obligations to the Disclosing Party instead of the Receiving Party,
+  reversing the intended duty."* The second opinion promotes it up the queue; the base
+  verdict stays visible and unchanged.
+- **#5 Globex** — three known redlines, each AMBER with its precedent and a drafted reply,
+  e.g. for the 3-year term: *"We accept the amendment to extend the term to three (3)
+  years. The confidentiality survival period remains unchanged at three (3) years."*
+- **#6 Acme** — cosmetic edits only; every precondition met; fast-track.
+
+One finding from the first live run, kept because it is instructive: without precedent
+context in its prompt, the judge re-flagged every already-cleared AMBER (4 false
+escalations). Telling it what the precedent match already accounts for cut the noise to
+zero with the true positive intact — the difference between bolting a model on and
+designing its context. Small-model quirks that remain: one draft writes "$" for "£", and
+the cap draft argues from the lowered-cap precedent (P8, its top-1 match) rather than the
+raised-cap one — both visible in `output/05_annotations/`, both display-only.
 
 ---
 

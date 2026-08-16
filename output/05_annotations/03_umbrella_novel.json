@@ -2,12 +2,6 @@
   "annotations": [
     {
       "ordinal": 6,
-      "kind": "escalation",
-      "escalated_to": "RED",
-      "body": "The agreement term is extended from two to three years, changing the duration of obligations."
-    },
-    {
-      "ordinal": 6,
       "kind": "draft",
       "escalated_to": null,
       "body": "We accept the amendment to extend the term to three (3) years. The confidentiality survival period remains unchanged at three (3) years. All other terms of the agreement remain as previously agreed."
