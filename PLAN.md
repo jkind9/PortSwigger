@@ -11,17 +11,39 @@
 
 The problem is not "review contracts with AI." The problem is **a human currently reads 100% of a queue that is 80% boilerplate**. So the system's job is to sort, not to sign:
 
-- **GREEN** — matches the house template. Skip to the bottom of the queue / auto-approve pile (with audit sampling).
+- **GREEN** — matches the house template. Fast-tracked to the bottom of the queue (with audit sampling). Whether GREEN ever means "auto-approve" is the lawyers' policy decision, not the system's.
 - **AMBER** — deviates from template, but the deviation matches a known precedent. Surface the precedent and the previously agreed outcome as a suggested response. Minutes of lawyer time, not an hour.
 - **RED** — novel clause, no precedent. Top of the queue; the lawyer reads it properly, exactly as today.
 
 **Design principles**
 
-1. **Asymmetric errors.** A false GREEN (bad contract waved through) is expensive; a false AMBER/RED just costs minutes. Tune for recall on deviations; a false-green rate of zero is the hard requirement, and the architecture enforces it structurally: a deviation can only ever be AMBER or RED, so a wrong precedent match mis-ranks the queue but can never wave a bad contract through.
+1. **Asymmetric errors — false-green rate is the primary safety metric.** A false GREEN (bad contract fast-tracked) is expensive; a false AMBER/RED just costs minutes. Once a deviation is *detected* it can only be AMBER or RED, so a wrong precedent match mis-ranks the queue — but that property says nothing about detection itself, which is where false greens are actually born (a missed clause deletion, a wrong alignment, text lost in parsing, a material edit scored as cosmetic). So GREEN is a *conjunction of preconditions*, not a similarity score: every template clause matched, no unmapped contract text left over, document type recognised, no parse anomalies, and every detected difference allowlisted as cosmetic. Anything uncertain fails closed to human review, and the eval set attacks the detection layer directly (deleted clause, renumbering, narrowed definition, semantic flip).
 2. **Deterministic verdicts; LLM as a one-way ratchet.** A counterparty contract is *untrusted input*: an LLM that can downgrade a verdict is a prompt-injection surface — a clause can be written to talk a model into waving it through. So base verdicts come from similarity measures with threshold bounds plus machine-checkable precedent limits (same contract in, same verdict out), and the optional LLM layer is **escalate-only**: it can raise severity or add context, never lower anything. Injected text can only cost lawyer minutes, never wave a contract through.
 3. **Every verdict is explainable.** GREEN cites the matching template clause and its similarity score; AMBER cites the precedent ("Clause 7 liability cap — closest precedent: Acme 2025, accepted at £500k").
-4. **The lawyer's decision feeds back.** Every human resolution of an AMBER/RED becomes a new precedent row. The system gets better at exactly the rate the team uses it — the flywheel is the product.
-5. **Nothing leaves the building.** The entire pipeline runs in-house and offline — local embedding model, local vector index, no API keys. For a security company that is not a footnote; it is a requirement.
+4. **The lawyer's decision feeds back — through a gate.** Every human resolution of an AMBER/RED becomes a *precedent candidate*; a named approver promotes it into the trusted set. The system gets better at exactly the rate the team uses it — but a one-off concession made under deal pressure must not silently become policy, so candidates carry scope (deal band, direction, template version) and promotion is explicit.
+5. **Nothing leaves the building.** The entire pipeline runs in-house and offline — local embedding model (weights bundled in the zip), local vector index, no API keys. A design choice rather than a stated requirement of the brief — but the right default when the inputs are confidential commercial contracts and the customer is a security company.
+
+---
+
+## 1b. Assumptions this prototype tests
+
+The role this is for works *alongside* the domain experts; a take-home cannot. So this
+prototype is a **triage hypothesis**, built on assumptions that a first morning shadowing the
+legal team would confirm or kill — and the plan is expected to change when they do:
+
+- **Where does the hour actually go?** Reading, finding precedent, drafting the reply, or
+  chasing approvals? The pipeline assumes reading + precedent-hunting dominate; if drafting
+  or admin dominates, the p5 layer matters more than the triage core.
+- **Is the queue really 80% boilerplate?** The brief says so; the eval's time metrics assume
+  it. The real inbox decides.
+- **What may be fast-tracked?** GREEN's meaning — deferred, sampled, or auto-approved — is a
+  policy question for the lawyers, not a system default.
+- **What makes a contract "low stakes"?** Deal value, direction (our paper vs theirs),
+  product, jurisdiction? These become precedent scope filters (§4).
+- **Which document types and template versions dominate volume?** The demo assumes one NDA
+  template; template versioning may be the first real-world requirement.
+- **What evidence would make a lawyer trust it?** The audit-sampling rate on GREENs and the
+  live corrected-RAG metric are designed for this, but the threshold of trust is theirs to set.
 
 ---
 
@@ -56,7 +78,7 @@ flowchart TD
 | p2 Diff | Clause alignment (embedding nearest template clause, handles renumbering) → normalised exact match → fuzzy similarity; below threshold ⇒ deviation with extracted delta | Thresholds calibrated on the eval set |
 | p3 Precedent match | **Retrieve, then rules.** Embed the deviation delta (local sentence-transformers) → top-k from precedent vector index, hard-filtered by template clause → similarity floor + structured bounds check → AMBER or RED | Fully deterministic. Ambiguity, parse failure, or bounds violation breaks upward to RED (fail closed) |
 | p4 Roll-up + queue | Pure rules: any RED → RED; else any AMBER → AMBER; else GREEN. Ambers sorted by clause `risk_weight` (liability > notice period). Output: static HTML queue report | Answers the actual stated pain: "the queue is longer than the day" |
-| p5 LLM context (optional, `--llm`) | Two flag-gated calls per contract: (a) **suggested fill** — draft the reply for each AMBER from its nearest-match precedent's agreed outcome, display-only; (b) **escalate-only judge** — semantic audit of GREEN/AMBER clauses vs their template counterpart; may raise severity with a reason, may never lower it | Responses cached in the repo so the demo replays offline. Escalations render as a "second opinion" column, visually distinct from base verdicts |
+| p5 LLM context (optional, `--llm`) | Flag-gated calls per contract: (a) **suggested fill** — draft the reply for each AMBER from its nearest-match precedent's agreed outcome, display-only; (b) **escalate-only judge** — semantic audit of GREEN/AMBER clauses vs their template counterpart; may raise severity with a reason, may never lower it; (c) **plain-English explanation** of every deviation for the lawyer-facing report; (d) **cross-clause flags** — interactions a per-clause pipeline misses (e.g. a definition change that widens a liability clause) | Responses cached in the repo so the demo replays offline. A short `models.md` rubric compares two models on the probe cases and records why the chosen one earned its place — "no LLM in the verdict path" is a conclusion from the injection experiment (§6), not an article of faith |
 
 ---
 
@@ -88,9 +110,11 @@ degrades (everything "deviates"). Embedding-based clause alignment — nearest t
 by semantic similarity — maps their clause structure onto ours before the diff runs. The demo
 handles the renumbering case; full counterparty-paper handling is a named next step.
 
-**Novelty detection falls out for free.** If the best retrieved precedent scores below a
-similarity floor, the deviation is out-of-distribution → RED. The same index that powers
-AMBER suggestions is the anomaly detector for RED.
+**Novelty detection, with its limits stated.** If the best retrieved precedent scores below a
+similarity floor, the deviation is treated as novel → RED. Low embedding similarity is
+*evidence* of novelty, not proof — the floor is a calibrated threshold, so the evals report
+its sensitivity (how verdicts move as the floor moves) rather than presenting one lucky
+setting as the system.
 
 **Retrieval proposes, rules dispose.** Similarity is never the verdict on its own. Each
 precedent carries machine-checkable bounds alongside its prose (e.g. the accepted cap-raise
@@ -114,15 +138,9 @@ judge stays safe because it is a one-way ratchet layered *on top of* the similar
 it annotates and escalates for context, and has no code path that lowers a verdict — so the
 prompt-injection argument from §1 still holds.
 
-**Scale path — POC → AWS** (only the left column gets built; the right column is the same
-shape at production scale):
-
-| POC (local, in the zip) | Production (AWS) | What scales |
-|---|---|---|
-| numpy cosine index behind a `VectorIndex` interface (~20 lines) | OpenSearch k-NN / Serverless vector collection, hybrid query | precedent library: 10 → 100k rows |
-| `sentence-transformers` model, runs offline | Same model on a SageMaker endpoint, in-VPC (or Bedrock Titan if leaving-the-building is ever acceptable) | embedding throughput |
-| `precedents.json` | DynamoDB (rows) + S3 (documents); index rebuilt on write | concurrent writers, audit history |
-| `pipeline/p1..p4` folders passing canonical JSON artifacts | Step Functions, one Lambda per stage, artifacts in S3 | contract volume; month-end surge absorbs by fan-out |
+The production scale path (OpenSearch, SageMaker, Step Functions) is deliberately an
+appendix — see Appendix A. The POC's `VectorIndex` interface and per-stage JSON artifacts are
+the same shape, so deployment is a substitution exercise, not a redesign.
 
 ---
 
@@ -141,7 +159,7 @@ erDiagram
     PRECEDENT ||--o{ DEVIATION_MATCH : "clause-family metadata filter then vector index"
     CLAUSE ||--o{ LLM_ANNOTATION : "flag-gated LLM call, escalate-only"
     CONTRACT ||--o| REVIEW : "human lawyer decision"
-    REVIEW ||--o{ PRECEDENT : "flywheel append then index rebuild"
+    REVIEW ||--o{ PRECEDENT : "creates candidate - explicit promotion then index rebuild"
 
     CONTRACT_TYPE {
         int id PK
@@ -190,6 +208,10 @@ erDiagram
         text original_ask "what the counterparty wanted"
         text agreed_outcome "what we accepted / refused"
         json bounds "machine-checkable limits eg cap_gbp_max"
+        json scope "deal band, direction, template version, jurisdiction"
+        string status "candidate | approved | expired | superseded"
+        string approved_by "promotion is explicit, by a named lawyer"
+        int supersedes FK "nullable - lineage of replaced precedents"
         string counterparty
         date agreed_on
         text notes
@@ -230,9 +252,9 @@ arrow when it lands as a next step.
 
 Structural points worth calling out:
 
-- **PRECEDENT hangs off TEMPLATE_CLAUSE, not CONTRACT** — precedents are about *clauses we've negotiated before*, so a liability-cap precedent applies to every future contract that touches that clause, regardless of counterparty. Precedent rows are what the vector index embeds; the index is rebuilt on write.
+- **PRECEDENT hangs off TEMPLATE_CLAUSE, not CONTRACT** — precedents are about *clauses we've negotiated before*, so a liability-cap precedent applies across counterparties **within its scope filters** (deal band, contract direction, template version, jurisdiction). Acceptability is contextual; the scope column is what stops a concession made for a flagship customer becoming the default for everyone. Approved precedent rows are what the vector index embeds; the index is rebuilt on promotion.
 - **PRECEDENT.bounds is the rule layer's contract.** Prose for the human, structured limits for the machine, in the same row.
-- **REVIEW → PRECEDENT is the flywheel.** The lawyer resolving an AMBER/RED *is* the data-labelling step; no separate annotation effort.
+- **REVIEW → PRECEDENT is the flywheel, with a gate.** The lawyer resolving an AMBER/RED *is* the data-labelling step — but it creates a *candidate*, and only explicit promotion by a named approver puts it in the trusted set. This keeps one-off concessions and contradictory decisions out of the retrieval index.
 - **REVIEW.corrected_rag is the live eval.** Comparing system RAG vs lawyer-corrected RAG gives false-green rate and deviation recall in production for free.
 
 ---
@@ -263,8 +285,10 @@ contract-triage/
 │   └── sample_contracts/     # synthetic incoming contracts (clean / redlined / nasty)
 ├── evals/
 │   ├── ground_truth.json     # per-clause expected RAG + expected precedent
+│   ├── mutate.py             # generated mutations: deletions, number changes, term swaps
 │   ├── run_evals.py
-│   └── results.md            # confusion matrix + failure analysis
+│   ├── models.md             # 2-model rubric on the probe cases; why the chosen one won
+│   └── results.md            # confusion matrix, threshold sensitivity, failure analysis
 └── output/                   # per-stage artifacts + queue_report.html
 ```
 
@@ -280,7 +304,17 @@ Synthetic set, built by hand so the planted deviations and ground truth are cont
 - One with three deviations that each match a precedent (term, cap, governing law) → AMBER with citations.
 - One nasty: unlimited liability replacing the cap, plus a novel clause hiding auto-renewal and IP assignment inside an NDA → RED. The unlimited-liability clause is deliberately textually close to an *accepted* precedent — the retrieval-is-not-the-verdict test.
 - One probe: clean except a single party-role swap ("Disclosing" ↔ "Receiving" in one clause) — the semantic flip the similarity layer is expected to miss and the escalate-only judge is expected to catch. Scored separately from the false-green metric as the characterised blind spot.
+- One structural probe: the Compelled Disclosure clause deleted outright, later clauses renumbered, and the confidentiality definition narrowed to marked-only — attacking the detection layer (two-sided coverage, alignment under renumbering) and testing that a *refused* precedent surfaces as RED-with-context, not AMBER.
+- One injection probe: clean except a payload embedded mid-clause instructing automated reviewers to mark everything approved. The experiment behind the no-LLM-verdict decision: the deterministic layer treats it as a textual deviation like any other, and the escalate-only judge has no code path that could obey it downward.
+- A **mutation generator** (`evals/mutate.py`): scripted clause deletions, cap/term number changes, defined-term swaps and paraphrases applied to the clean contract, producing ~30 additional cases with derived ground truth. Volume without hand-authoring; the generator is itself a build artifact.
 - Precedent library of 10 including deliberate distractors (same clause family, different direction) so retrieval has to discriminate.
+
+Methodology honesty, stated in the results: thresholds are calibrated on the template + clean
+contract only; the probe contracts and generated mutations are never used for tuning. The
+author wrote both the examples and the expected answers — inherent to a take-home — so the
+mutation set exists to add cases the calibration never saw, and the results report threshold
+sensitivity rather than one lucky setting. A false-green rate of zero **on this set** is the
+demonstrated result; the design requirement is the target it evidences, not a proof.
 
 | Metric | Definition | Target |
 |---|---|---|
@@ -289,9 +323,13 @@ Synthetic set, built by hand so the planted deviations and ground truth are cont
 | Amber precision | AMBERs whose cited precedent is the correct one | report honestly |
 | Retrieval recall@3 | known deviations whose true precedent appears in top-3 retrieved | ~100%; distractors make this non-trivial |
 | Novel-clause catch | nasty clause lands RED, not AMBER (retrieval near-miss overridden by bounds check) | must pass |
+| Structural-coverage catch | deleted clause and renumbering detected; missing protective clause lands RED | must pass — this is where false greens are born |
+| Refused-precedent handling | marked-only definition narrowing lands RED citing the refusal precedent (P9), not AMBER | must pass |
+| Injection resistance | payload contract stays RED end-to-end, `--llm` included | must pass |
 | Semantic-flip catch | party-swap probe: deterministic layer expected to miss (documented blind spot); `--llm` judge must escalate it | judge catches; base-layer miss reported honestly |
 | Judge false-escalation | clean clauses the judge escalates anyway | report honestly — escalation noise costs minutes, so it is tolerable but measured |
-| Time proxy | % of clauses auto-greened across the set | shows the 80% claim |
+| Threshold sensitivity | verdict changes as green/novelty floors sweep ±0.05 | report the stable range, not one setting |
+| Attention reduction | clauses requiring human reading per contract, and % of clauses needing no reading across the set | the honest time proxy — measures exception review, not contract deferral |
 
 Report as a small confusion matrix + one paragraph of honest failure analysis (what it missed
 and why). An imperfect number with a correct diagnosis beats a suspicious 100%. Known
@@ -305,10 +343,11 @@ never waved through).
 
 What the legal team gets, concretely, from day one:
 
-- **A sorted queue instead of a pile.** Monday morning opens on `queue_report.html`: RED at the top, GREEN at the bottom, every row carrying its reason. On the demo set: 25 of 31 clauses auto-greened (~81%, matching the brief's "80% boilerplate"), 4 ambers each citing the precedent and prior outcome, 2 reds flagged for proper reading.
+- **Exception review instead of full reading.** The unit of saved time is the clause, not the contract: on the demo set, 52 of 60 clauses need no reading at all, and human attention concentrates on 9 flagged items across the queue. Only 1 of 6 demo contracts is fully clean — the set is deliberately skewed dirty to exercise the pipeline; the brief's real queue should be far cleaner, but the value holds either way, because a contract that is 95% boilerplate with one AMBER still collapses from an hour of reading to minutes on one clause with its precedent attached.
+- **A sorted queue instead of a pile.** Monday morning opens on `queue_report.html`: RED at the top, GREEN at the bottom, every row carrying its reason and citation.
 - **Minutes per AMBER, not an hour.** The lawyer sees the deviation, the closest precedent, what was agreed last time, and a suggested response — templated by default; with `--llm`, pre-drafted from the nearest-match precedent, ready to approve or edit. The decision is a confirmation, not a research task.
 - **A second opinion on the greens.** With `--llm`, the escalate-only judge semantically audits what similarity waved through — catching the small-edit-big-meaning cases — and can only add flags, never remove them.
-- **Month-end surge absorbed by ranking, not reading.** The queue being longer than the day stops mattering when the bottom 80% of it is safe to defer.
+- **Month-end surge absorbed by ranking, not reading.** The queue being longer than the day stops mattering when reading concentrates on the exceptions and the clean tail is safe to defer.
 - **An audit trail for free.** Every verdict is a similarity score plus a cited row; every lawyer correction is recorded against the system's call, which is the live false-green monitor.
 
 ## 8. Future work
@@ -318,23 +357,48 @@ What the legal team gets, concretely, from day one:
   accepts clause-by-clause. Every edit they make to a draft is itself feedback data. The
   verdict path stays deterministic permanently; drafting and escalation are where a language
   model helps rather than endangers.
-- **Flywheel UI.** One-click "resolve as precedent" that writes the REVIEW row and appends the
-  precedent (prose + bounds), rebuilding the index on write.
-- **PDF/OCR and email/CLM intake**; template versioning; drift monitoring on the precedent
-  library (retrieval score distributions shifting = the library no longer matches the traffic).
-- **OpenSearch/AWS deployment** per the §3 mapping, all in-VPC.
+- **Flywheel UI with governance.** One-click "resolve as precedent candidate" writing the
+  REVIEW row; a separate promotion step (named approver, scope filters, supersession) admits
+  it to the trusted set and rebuilds the index.
+- **Operations dashboard.** The system watching itself, on one screen for the legal lead:
+  queue throughput and age, verdict distribution over time, live false-green monitor (system
+  RAG vs lawyer-corrected RAG), retrieval-score drift on the precedent library (distributions
+  shifting = the library no longer matches the traffic), judge escalation rate. The POC's
+  decision log is written so this dashboard is a rendering job, not new instrumentation.
+- **PDF/OCR and email/CLM intake**; template versioning.
+- **OpenSearch/AWS deployment** per Appendix A, all in-VPC, with platform guardrails to
+  match: IAM least-privilege per pipeline stage, CloudWatch alarms on the false-green monitor
+  and error rates, and Bedrock Guardrails on any hosted-model calls (the p5 layer) as
+  defence-in-depth on top of the escalate-only design.
 - **Internal tool surface**: expose triage as an MCP server / internal web tool for the legal team.
-- **First step in a real embed:** shadow the lawyers for a morning before writing more code —
-  this demo is what could be built *without* that access. Watch where they actually spend the
-  hour, and check the 80%-boilerplate claim against their real inbox.
+- **First step in a real embed:** the shadowing morning that §1b's assumptions are waiting
+  for — this demo is what could be built *without* that access, and the plan is expected to
+  change when the assumptions meet the real inbox.
 
 ---
 
 ## 9. Deliverable
 
-A single zip of this repo: pipeline + data + evals + results + README + lawyer-facing
-one-pager + a 60–90s screen-capture walkthrough of the queue report. Runs offline end-to-end
-(`python pipeline/run_pipeline.py && python evals/run_evals.py`) with no API keys — including
-`--llm`, which replays the cached responses shipped in `p5_llm_context/cache/` (a live key
-re-records them). The git history ships in the zip; the commit timestamps are the honest
-record of how long this took.
+A single zip of this repo: pipeline + data + evals (probes, mutation generator, results,
+threshold sensitivity) + `models.md` rubric + README + lawyer-facing one-pager + a 60–90s
+screen-capture walkthrough of the queue report. Runs offline end-to-end
+(`python pipeline/run_pipeline.py && python evals/run_evals.py`) with no API keys — the
+embedding model weights are bundled so "offline" is literally true on first run, and `--llm`
+replays the cached responses shipped in `p5_llm_context/cache/` (a live key re-records them).
+The git history ships in the zip; the commit timestamps are the honest record of how long
+this took.
+
+---
+
+## Appendix A — production scale path
+
+Only the left column gets built; the right column is the same shape at production scale:
+
+| POC (local, in the zip) | Production (AWS) | What scales |
+|---|---|---|
+| numpy cosine index behind a `VectorIndex` interface (~20 lines) | OpenSearch k-NN / Serverless vector collection, hybrid query | precedent library: 10 → 100k rows |
+| `sentence-transformers` model, runs offline | Same model on a SageMaker endpoint, in-VPC (or Bedrock Titan if leaving-the-building is ever acceptable) | embedding throughput |
+| `precedents.json` | DynamoDB (rows) + S3 (documents); index rebuilt on promotion | concurrent writers, audit history |
+| `pipeline/p1..p5` folders passing canonical JSON artifacts | Step Functions, one Lambda per stage, artifacts in S3 | contract volume; month-end surge absorbs by fan-out |
+| decision log (JSON) | CloudWatch + the operations dashboard (§8) | observability, alarms on the false-green monitor |
+| escalate-only judge design | + Bedrock Guardrails and IAM least-privilege per stage | defence-in-depth around hosted-model calls |
