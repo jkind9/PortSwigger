@@ -78,7 +78,7 @@ flowchart TD
 | p2 Diff | Clause alignment (embedding nearest template clause, handles renumbering) → normalised exact match → fuzzy similarity; below threshold ⇒ deviation with extracted delta | Thresholds calibrated on the eval set |
 | p3 Precedent match | **Retrieve, then rules.** Embed the deviation delta (local sentence-transformers) → top-k from precedent vector index, hard-filtered by template clause → similarity floor + structured bounds check → AMBER or RED | Fully deterministic. Ambiguity, parse failure, or bounds violation breaks upward to RED (fail closed) |
 | p4 Roll-up + queue | Pure rules: any RED → RED; else any AMBER → AMBER; else GREEN. Ambers sorted by clause `risk_weight` (liability > notice period). Output: static HTML queue report | Answers the actual stated pain: "the queue is longer than the day" |
-| p5 LLM context (optional, `--llm`) | Flag-gated calls per contract: (a) **suggested fill** — draft the reply for each AMBER from its nearest-match precedent's agreed outcome, display-only; (b) **escalate-only judge** — semantic audit of GREEN/AMBER clauses vs their template counterpart; may raise severity with a reason, may never lower it; (c) **plain-English explanation** of every deviation for the lawyer-facing report; (d) **cross-clause flags** — interactions a per-clause pipeline misses (e.g. a definition change that widens a liability clause) | Responses cached in the repo so the demo replays offline. A short `models.md` rubric compares two models on the probe cases and records why the chosen one earned its place — "no LLM in the verdict path" is a conclusion from the injection experiment (§6), not an article of faith |
+| p5 LLM context (optional, `--llm`) | Flag-gated calls per contract: (a) **suggested fill** — draft the reply for each AMBER from its nearest-match precedent's agreed outcome, display-only; (b) **escalate-only judge** — semantic audit of GREEN/AMBER clauses vs their template counterpart; may raise severity with a reason, may never lower it; (c) **plain-English explanation** of every deviation for the lawyer-facing report; (d) **cross-clause flags** — interactions a per-clause pipeline misses (e.g. a definition change that widens a liability clause) | Runs a **small local instruct model** (via Ollama) so even the LLM layer stays in-house — no API, no key. Outputs cached in the repo for reproducible replay on machines without the model. `evals/models.md` compares the small local model against a frontier model on the probe cases and records why the local one earns (or doesn't earn) the escalate-only job — "no LLM in the verdict path" is a conclusion from the injection experiment (§6), not an article of faith |
 
 ---
 
@@ -380,13 +380,14 @@ What the legal team gets, concretely, from day one:
 ## 9. Deliverable
 
 A single zip of this repo: pipeline + data + evals (probes, mutation generator, results,
-threshold sensitivity) + `models.md` rubric + README + lawyer-facing one-pager + a 60–90s
-screen-capture walkthrough of the queue report. Runs offline end-to-end
-(`python pipeline/run_pipeline.py && python evals/run_evals.py`) with no API keys — the
-embedding model weights are bundled so "offline" is literally true on first run, and `--llm`
-replays the cached responses shipped in `p5_llm_context/cache/` (a live key re-records them).
-The git history ships in the zip; the commit timestamps are the honest record of how long
-this took.
+threshold sensitivity) + `models.md` rubric + README (with a captured end-to-end worked
+example over the synthetic set) + lawyer-facing one-pager + a 60–90s screen-capture
+walkthrough of the queue report. Runs offline end-to-end
+(`python pipeline/run_pipeline.py --llm && python evals/run_evals.py`) with no API keys in
+any path: embedding model weights bundled, and the p5 judge/autofill served by a small local
+instruct model (via Ollama), with the run's outputs cached in `p5_llm_context/cache/` so the
+demo replays byte-identically on a machine without the model. The git history ships in the
+zip; the commit timestamps are the honest record of how long this took.
 
 ---
 

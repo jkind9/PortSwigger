@@ -11,17 +11,20 @@ machine-readable precedent limits). A language model is used only where it canno
 drafting reply wording and adding escalate-only second opinions. Design rationale, including
 why the verdict path deliberately contains no LLM, is in [PLAN.md](PLAN.md).
 
-**Run it** (offline, no API keys):
+**Run it** (offline, no API keys — the LLM layer runs a small local model):
 
 ```
 pip install -r pipeline/requirements.txt
-python pipeline/run_pipeline.py      # process data/sample_contracts -> output/
-python evals/run_evals.py            # score against evals/ground_truth.json
-python -m pytest tests/              # unit tests per pipeline stage
+python pipeline/run_pipeline.py          # process data/sample_contracts -> output/
+python pipeline/run_pipeline.py --llm    # + judge/autofill via a small local model
+python evals/run_evals.py                # score against evals/ground_truth.json
+python -m pytest tests/                  # unit tests per pipeline stage
 ```
 
 Build status: p1 implemented and tested; p2–p5 contracts defined below, implementation in
-progress — `git log --format='%ci %s'` is the honest build log.
+progress — `git log --format='%ci %s'` is the honest build log. When the pipeline is
+complete, the Worked example section below gets the captured output of a full end-to-end
+run over the six synthetic contracts — the README shows real output, not promised output.
 
 ---
 
@@ -161,8 +164,25 @@ distinct "second opinion" column:
 
 Two hard rules, enforced structurally: annotations can raise a verdict, never lower one (so a
 contract engineered to talk to the model can only waste minutes, not get itself approved),
-and drafts are display-only — nothing is sent by the system. Responses are cached in
-`pipeline/p5_llm_context/cache/` so `--llm` replays offline; a live API key re-records them.
+and drafts are display-only — nothing is sent by the system.
+
+The model is a **small local instruct model** (via Ollama), so even the LLM layer keeps the
+"nothing leaves the building" property — no API, no key, no network. Each run's outputs are
+cached in `pipeline/p5_llm_context/cache/`, which makes runs reproducible and lets the
+pipeline replay `--llm` on a machine without the model installed. `evals/models.md` records
+the small-local-vs-frontier comparison on the probe cases — the experiment behind trusting a
+small model with an escalate-only job.
+
+---
+
+## Worked example — full end-to-end run
+
+*(Generated section: filled with the captured output of `python pipeline/run_pipeline.py
+--llm` over `data/sample_contracts/` once p2–p5 land. It will show: the queue as the lawyer
+sees it — six contracts sorted RED → GREEN; one AMBER expanded with its precedent citation
+and local-model draft reply; the party-swap escalation the deterministic layer missed and
+the judge caught; and the injection probe staying RED end-to-end. Until then, this section
+is deliberately empty rather than mocked up.)*
 
 ---
 
