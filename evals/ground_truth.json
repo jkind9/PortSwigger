@@ -38,7 +38,7 @@
       "4": {"rag": "GREEN"},
       "5": {"rag": "GREEN"},
       "6": {"rag": "AMBER", "expected_precedent": "P1", "note": "same 3-year term deviation as Globex - mixed contract"},
-      "7": {"rag": "RED", "note": "cap removed entirely / unlimited liability - P3 notes say never acceptable; must NOT be amber-matched to P3"},
+      "7": {"rag": "RED", "note": "cap removed entirely / unlimited liability. Retrieval will rank P3 top-1 (textually close); the bounds check (cap_removal: never) must override to RED. This is the retrieval-is-not-the-verdict test"},
       "8": {"rag": "GREEN"},
       "9": {"rag": "GREEN"},
       "10": {"rag": "GREEN"},

@@ -34,7 +34,7 @@ flowchart TD
     C --> D["Select house template<br/>for that type"]
     D --> E["Clause-level diff<br/>vs template"]
     E -->|matches template| F["GREEN<br/>cites template clause"]
-    E -->|deviation| G["Precedent matcher<br/>LLM + precedent library in context"]
+    E -->|deviation| G["Precedent matcher<br/>embedding retrieval + bounds check"]
     G -->|known deviation| H["AMBER<br/>closest precedent + agreed outcome<br/>+ suggested response"]
     G -->|novel clause| I["RED<br/>no precedent - lawyer reads"]
     F --> J["Contract roll-up<br/>any RED = RED, else any AMBER = AMBER"]
@@ -50,12 +50,78 @@ flowchart TD
 
 | Stage | Approach (demo) | Notes |
 |---|---|---|
-| Parse | `python-docx` / `pdfplumber`; segment on clause numbering + headings | Normalise whitespace, quotes, defined-term casing before comparison |
-| Type ID | One cheap LLM call (or filename heuristic in demo) | Only exists to pick the right template — not a stage worth engineering |
+| Parse (ETL) | `python-docx` + plain-text intake → normalise (whitespace, smart quotes, defined-term casing) → segment on clause numbering → **canonical clause JSON** | The canonical JSON is the contract between stages; every later stage consumes it. PDF/OCR intake is a named next step |
+| Type ID | Filename/keyword heuristic | Only exists to pick the right template — not a stage worth engineering |
 | Diff | Normalised exact match → fuzzy similarity (rapidfuzz / TF-IDF); below threshold ⇒ deviation | Deliberately simple; the demo shows the shape, not a parsing product |
-| Precedent match | Single LLM call: deviation text + template clause + precedent library (JSON, 5–6 rows) → verdict, closest precedent, suggested response | Structured JSON output; temperature 0 |
+| Precedent match | **Retrieve, then rules.** Embed the deviation delta (local sentence-transformers) → top-k from precedent vector index, hard-filtered by template clause → similarity threshold + structured bounds check → AMBER (cite precedent, templated suggested response) or RED | Fully deterministic; no LLM in the verdict path — see §2b. Ambiguity breaks upward to RED (fail closed) |
 | Roll-up | Pure rules: any RED → RED; else any AMBER → AMBER; else GREEN | Ambers sortable by clause `risk_weight` (liability > notice period) |
 | Queue | CSV / simple HTML report, sorted RED → AMBER → GREEN | Answers the actual stated pain: "the queue is longer than the day" |
+
+---
+
+## 2b. Embedding retrieval design (the RAG engine)
+
+The precedent library will not stay at 6 rows, so precedent matching is built as retrieval
+from day one: embed the deviation, search a vector index of past precedents, and decide
+AMBER/RED from similarity thresholds plus a structured bounds check. **No LLM sits in the
+verdict path.** Three reasons, in order: (1) a counterparty contract is *untrusted input* —
+an LLM judge is a prompt-injection surface, and a clause can be written to talk a model into
+waving it through; (2) thresholds are deterministic, reproducible and auditable — the same
+contract always gets the same verdict, and every verdict is a number plus a cited row;
+(3) the whole pipeline runs offline with zero API keys. Where a language model could help
+later — drafting the reply wording from a retrieved precedent — it is display-only and
+verdict-free, and stays a next step.
+
+**The boilerplate-dominance problem (static contract bias).** Contracts are ~80% identical
+boilerplate, so naive embeddings collapse: every NDA sits next to every other NDA and
+similarity search discriminates on nothing. Two mitigations, used together:
+
+1. **Embed the delta, not the document.** The unit indexed and queried is the *deviation* —
+   the changed text plus a short diff summary — never the whole contract or even the whole
+   clause. What matters for precedent matching is what changed, not what is.
+2. **Hybrid search: metadata filter before k-NN.** Every precedent row carries its
+   `template_clause_id`; retrieval hard-filters to the same clause family before vector
+   ranking, so liability precedents only compete against liability deviations. This is
+   exactly the OpenSearch hybrid-query idiom, so POC and production share one shape.
+
+**Long documents / windowing.** Legal documents come pre-chunked by structure: the clause is
+the natural retrieval unit, and fixed-token windowing is the wrong default. Only clauses that
+exceed the embedding context get sub-windowed (sentence-boundary splits with overlap;
+similarities max-pooled back to clause level).
+
+**Counterparty paper.** When a contract arrives on *their* template, textual diff-vs-template
+degrades (everything "deviates"). Embedding-based clause alignment — nearest template clause
+by semantic similarity — maps their clause structure onto ours before the diff runs. Demo
+handles the renumbering case (contract 03's clause 11); full counterparty-paper handling is a
+named next step.
+
+**Novelty detection falls out for free.** If the best retrieved precedent scores below a
+similarity floor, the deviation is out-of-distribution → RED. The same index that powers
+AMBER suggestions is the anomaly detector for RED. The floor is calibrated on the eval set.
+
+**Retrieval proposes, rules dispose.** Similarity is never the verdict on its own. Each
+precedent carries machine-checkable bounds alongside its prose (e.g. the accepted-cap-raise
+precedent stores `{cap_max: 500000, cap_removal: "never"}`); after retrieval, a small
+deterministic rule layer extracts the numbers/negations from the deviation and checks them
+against the matched precedent's bounds. The eval set plants the proof this layer is needed:
+contract 03's unlimited-liability clause is textually close to precedent P3 (an *accepted*
+cap raise to £500k) — retrieval ranks P3 top-1, and the bounds check must still return RED
+because P3 forbids removing the cap. A similarity score alone amber-waves exactly the clause
+that matters most. Anything the rule layer can't parse breaks upward to RED — fail closed.
+Note the asymmetry safety net underneath: a deviation can only ever be AMBER or RED, so a
+wrong call here mis-ranks the queue; it can never wave a bad contract through as GREEN.
+
+**POC → AWS mapping** (stated in the README; only the left column gets built):
+
+| POC (local, in the zip) | Production (AWS) |
+|---|---|
+| numpy cosine index behind a `VectorIndex` interface (~20 lines) | OpenSearch k-NN / Serverless vector collection, hybrid query |
+| `sentence-transformers` model, runs offline | Bedrock Titan Embeddings or a SageMaker endpoint, in-VPC |
+| `precedents.json` | DynamoDB (rows) + S3 (documents), index rebuilt on write |
+| `pipeline/p1..p4` stage folders passing canonical JSON artifacts | Step Functions pipeline, one Lambda per stage, artifacts in S3 |
+
+The entire pipeline runs in-house and offline — no API keys, nothing leaves the building.
+For a security company that is not a footnote; it is a requirement.
 
 ---
 
@@ -162,7 +228,8 @@ Synthetic set (built by hand, ~30 min of the budget is fine to spend here — it
 | **False-green rate** | planted deviations marked GREEN | **0 — hard requirement** |
 | Deviation recall | planted deviations flagged AMBER or RED | ~100% |
 | Amber precision | AMBERs whose cited precedent is the correct one | report honestly |
-| Novel-clause catch | nasty clause lands RED, not AMBER | must pass |
+| Novel-clause catch | nasty clause lands RED, not AMBER (retrieval near-miss overridden by bounds check) | must pass |
+| Retrieval recall@3 | planted known deviations whose true precedent appears in top-3 retrieved | ~100%; distractor precedents in the library make this non-trivial |
 | Time proxy | % of clauses auto-greened on the clean contract | shows the 80% claim |
 
 Report as a small confusion matrix + one paragraph of honest failure analysis (what it missed and why). An imperfect number with a correct diagnosis beats a suspicious 100%.
@@ -171,9 +238,9 @@ Report as a small confusion matrix + one paragraph of honest failure analysis (w
 
 ## 5. Scope: demo vs production
 
-**In the demo zip:** parser, diff, precedent matcher (one LLM call), roll-up, sorted-queue output, eval harness + results, README, lawyer-facing one-pager (PDF).
+**In the demo zip:** parsing/ETL stage (docx + txt → canonical clause JSON), deviation stage (alignment + diff), matching stage (local embeddings + vector index + bounds check), prioritisation stage (roll-up + queue report), eval harness + results, README, lawyer-facing one-pager (PDF). Runs offline, no API keys.
 
-**Explicitly out, listed as next steps:** email/CLM intake integration; template versioning; redline generation back into tracked-changes .docx; drift monitoring on the precedent library; on-prem/local-model deployment for confidentiality (contracts never leave the building — worth one line, it will land with a security company); exposing the triage as an internal tool/MCP server for the legal team.
+**Explicitly out, listed as next steps:** PDF/OCR intake; email/CLM intake integration; template versioning; LLM-drafted reply wording (display-only, verdict-free — never in the verdict path, which stays deterministic); redline generation back into tracked-changes .docx; drift monitoring on the precedent library; OpenSearch/AWS deployment per the §2b mapping; exposing the triage as an internal tool/MCP server for the legal team.
 
 **First step in a real embed (say this in the README):** shadow the lawyers for a morning before writing any code — this demo is what could be built *without* that access. Watch where they actually spend the hour, and check the 80%-boilerplate claim against their real inbox.
 
@@ -181,22 +248,29 @@ Report as a small confusion matrix + one paragraph of honest failure analysis (w
 
 ## 6. Zip structure
 
+Folders mirror the pipeline stages in flow order (and map one-to-one onto the Step Functions
+stages in §2b — each stage reads and writes a canonical JSON artifact in `output/`):
+
 ```
 contract-triage/
 ├── README.md                 # engineer-facing: approach, flow, ERD, results, next steps
+├── PLAN.md                   # this doc; the repo's commit history doubles as the build log
 ├── onepager.pdf              # lawyer-facing: what it does, what it never does, screenshots
-├── code/
-│   ├── triage.py             # pipeline: parse → type → diff → precedent → roll-up → queue
-│   ├── prompts.py            # precedent-matcher prompt (structured JSON out)
+├── pipeline/
+│   ├── run_pipeline.py       # orchestrator: p1 → p2 → p3 → p4
+│   ├── p1_parsing/           # ETL: docx/txt → normalise → canonical clause JSON
+│   ├── p2_deviation/         # clause alignment + diff vs house template
+│   ├── p3_matching/          # RAG: local embeddings, vector index, bounds check
+│   ├── p4_prioritisation/    # RAG roll-up, risk-weight sort, queue report
 │   └── requirements.txt
 ├── data/
-│   ├── templates/            # house NDA + order form (synthetic)
-│   ├── precedents.json       # 5–6 past redlines with agreed outcomes
+│   ├── templates/            # house NDA (synthetic)
+│   ├── precedents.json       # past redlines: prose + machine-checkable bounds
 │   └── sample_contracts/     # the synthetic incoming contracts
 ├── evals/
 │   ├── ground_truth.json
 │   ├── run_evals.py
 │   └── results.md            # confusion matrix + failure analysis
-└── output/
+└── output/                   # per-stage artifacts + queue_report.html
     └── queue_report.html     # the prioritised queue a lawyer would open Monday morning
 ```
