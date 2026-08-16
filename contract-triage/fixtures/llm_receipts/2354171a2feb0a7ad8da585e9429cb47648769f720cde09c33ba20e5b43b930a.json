@@ -1,5 +1,0 @@
-{
-  "model": "gpt-oss:20b",
-  "prompt": "You are drafting a short reply to a counterparty's requested contract change,\non behalf of an in-house legal team. Write 2-3 professional sentences accepting or\ncountering the change, strictly following the position in the precedent below. Do not\ninvent terms that are not in the precedent.\n\nCLAUSE: Liability\nWHAT CHANGED: old: one 100,000). | new: two and fifty 250,000).\nPRECEDENT (our previously agreed position): Closest precedent P8 (Cyberdyne Systems Ltd, 2024-12-01): Accepted. Lower cap is in our favour as the likely disclosing party; fraud carve-out retained.\n\nReply with only the draft text, no preamble.",
-  "response": "We cannot accept the proposed increase to a $250,000 cap. We propose to retain the original $100,000 cap, which is more favorable to us as the likely disclosing party, and we will keep the fraud carve\u2011out."
-}

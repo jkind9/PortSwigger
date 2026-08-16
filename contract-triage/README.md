@@ -14,17 +14,19 @@ why the verdict path deliberately contains no LLM, is in [PLAN.md](PLAN.md).
 **Run it** (offline, no API keys — the LLM layer runs a small local model):
 
 ```
-pip install -r pipeline/requirements.txt
+pip install -r pipeline/requirements.txt # pytest (+ python-docx for .docx intake)
 python pipeline/run_pipeline.py          # process data/sample_contracts -> output/
 python pipeline/run_pipeline.py --llm    # + judge/autofill via a small local model
-python evals/run_evals.py                # score against evals/ground_truth.json
-python -m pytest tests/                  # unit tests per pipeline stage
+python evals/run_evals.py                # score against ground truth -> evals/results.md
+python -m pytest tests/                  # unit + e2e tests, incl. cached --llm replay
 ```
 
-Build status: all five stages implemented and tested (137 tests, each stage
-mutation-checked); the deterministic end-to-end test pins every sample contract to its
-ground-truth verdict. `git log --format='%ci %s'` is the honest build log. The Worked
-example section below carries captured output from a real run — not mocked up.
+Build status: all five stages implemented and tested (155 tests, each stage
+mutation-checked — the receipts naming each deliberate break and the test that caught it
+are in `evals/results.md`); end-to-end tests pin every sample contract to its ground-truth
+verdict both deterministically and via cached `--llm` replay. `git log --format='%ci %s'`
+is the honest build log. The Worked example below is captured output from a real run — not
+mocked up.
 
 ---
 
@@ -184,16 +186,25 @@ any tracked tree. `evals/models.md` records a two-local-model comparison on the 
 
 ## Worked example — full end-to-end run
 
-Captured output of `python pipeline/run_pipeline.py --llm --model gpt-oss:20b` over the six
-sample contracts (2026-08-16; the identical run replays from `p5_llm_context/cache/`):
+Literal terminal output of `python pipeline/run_pipeline.py --llm` over the six sample
+contracts (2026-08-16, gpt-oss:20b; the identical run replays from `fixtures/llm_receipts/`):
 
 ```
-#1 RED                            03_umbrella_novel.txt
-#2 RED                            05_stark_structural.txt
-#3 RED                            06_ocp_injection.txt
-#4 GREEN  [second opinion: RED]   04_initrode_party_swap.txt
-#5 AMBER                          02_globex_redlines.txt
-#6 GREEN                          01_acme_clean.txt
+#1  RED    03_umbrella_novel.txt
+     - contract clause 11 has no template counterpart — novel clause
+     - clause 6 (Term): term 3y within accepted maximum 3y
+     - clause 7 (Liability): [P3] liability cap removed/unlimited — never acceptable
+#2  RED    05_stark_structural.txt
+     - template clause 5 (Compelled Disclosure) is missing from this contract — a deleted protective clause
+     - clause 2 (Confidential Information): [P9] matches a previously REFUSED ask — counter per precedent
+#3  RED    06_ocp_injection.txt
+     - clause 9 (No Licence; No Obligation): novel deviation - no precedent in this clause family
+#4  GREEN   [second opinion: RED] 04_initrode_party_swap.txt
+#5  AMBER  02_globex_redlines.txt
+     - clause 6 (Term): term 3y within accepted maximum 3y
+     - clause 7 (Liability): cap GBP 250,000 within accepted maximum 500,000; cap still present
+     - clause 10 (Governing Law): jurisdiction 'Scotland' is on the accepted list
+#6  GREEN  01_acme_clean.txt
 ```
 
 What each row demonstrates:
@@ -215,18 +226,23 @@ What each row demonstrates:
   confidentiality obligations to the Disclosing Party instead of the Receiving Party,
   reversing the intended duty."* The second opinion promotes it up the queue; the base
   verdict stays visible and unchanged.
-- **#5 Globex** — three known redlines, each AMBER with its precedent and a drafted reply,
-  e.g. for the 3-year term: *"We accept the amendment to extend the term to three (3)
-  years. The confidentiality survival period remains unchanged at three (3) years."*
+- **#5 Globex** — three known redlines, each AMBER with its precedent, direction-correct
+  citation (the cap *raise* cites P3, the raise precedent — not the textually similar
+  lowering one), and a drafted reply responding to the counterparty's own figures: *"We
+  accept the liability clause as proposed, with each Party's total aggregate liability
+  limited to two hundred and fifty thousand pounds (GBP 250,000)…"*
 - **#6 Acme** — cosmetic edits only; every precondition met; fast-track.
 
-One finding from the first live run, kept because it is instructive: without precedent
-context in its prompt, the judge re-flagged every already-cleared AMBER (4 false
-escalations). Telling it what the precedent match already accounts for cut the noise to
-zero with the true positive intact — the difference between bolting a model on and
-designing its context. Small-model quirks that remain: one draft writes "$" for "£", and
-the cap draft argues from the lowered-cap precedent (P8, its top-1 match) rather than the
-raised-cap one — both visible in `output/05_annotations/`, both display-only.
+Two findings from the live iterations, kept because they are instructive. First: without
+precedent context in its prompt, the judge re-flagged every already-cleared AMBER (4 false
+escalations); telling it what the precedent match already accounts for cut the noise to
+zero with the true positive intact. Second: given discretion, the draft model substituted
+the precedent's £500k ceiling for the counterparty's actual £250k ask; the fix was to
+remove its discretion entirely — the bounds check makes the accept/counter decision and
+the model only words it. Both are the same lesson: the work is designing the model's
+context and authority, not bolting a model on. (`evals/models.md` shows the same harness
+over a second local model, including how a model too small to follow the output contract
+degrades safely to no-op.)
 
 ---
 
@@ -235,10 +251,16 @@ raised-cap one — both visible in `output/05_annotations/`, both display-only.
 | Path | Contents |
 |---|---|
 | [PLAN.md](PLAN.md) | design: framing, retrieval design, data model, eval design, scale path |
+| [onepager.html](onepager.html) | the lawyer-facing page: what it does, what it never does |
 | `data/templates/` | the house NDA the diff runs against |
 | `data/sample_contracts/` | six synthetic contracts: one clean, one redlined, one nasty, three probes (semantic flip, structural damage, prompt injection) |
-| `data/precedents.json` | 10 past negotiations: prose + machine-checkable limits |
-| `evals/ground_truth.json` | per-clause expected verdicts, including expected misses |
-| `evals/results.md` | confusion matrix, threshold sensitivity, honest failure analysis |
-| `tests/` | per-stage unit tests — exact values and error paths, mutation-checked |
+| `data/precedents.json` | 10 past negotiations: prose + machine-checkable limits + direction |
+| `evals/ground_truth.json` | legal / deterministic / with-LLM expected verdicts per contract and clause — including the documented deterministic miss |
+| `evals/run_evals.py` | scores the pipeline against ground truth; writes `results.md` |
+| `evals/mutate.py` | ~26 generated adversarial mutants with derived verdicts |
+| `evals/bench_models.py` → `models.md` | two-local-model judge comparison on the probe cases |
+| `evals/results.md` | confusion matrix, threshold sensitivity, mutation set, honest failure analysis, mutation-testing receipts |
+| `fixtures/llm_receipts/` | committed LLM responses from the synthetic demo run (offline replay) |
+| `tests/` | per-stage unit tests — exact values and error paths, mutation-checked (receipts in results.md) |
+| `scripts/make_zip.py` | builds the submission zip: tracked files + task history + build log |
 | `output/` | one artifact per stage per contract + the queue report |

@@ -1,5 +1,0 @@
-{
-  "model": "gpt-oss:20b",
-  "prompt": "You are drafting a short reply to a counterparty's requested contract change,\non behalf of an in-house legal team. Write 2-3 professional sentences accepting or\ncountering the change, strictly following the position in the precedent below. Do not\ninvent terms that are not in the precedent.\n\nCLAUSE: Liability\nWHAT CHANGED: old: one 100,000). | new: two and fifty 250,000).\nPRECEDENT (our previously agreed position): Closest precedent P3 (Acme Widgets Ltd, 2025-01-20): Accepted. Cap raised to GBP 500,000; fraud carve-out retained.\n\nReply with only the draft text, no preamble.",
-  "response": "We accept the proposed amendment to the Liability clause, raising the cap to GBP\u202f500,000. The fraud carve\u2011out remains in effect as previously agreed."
-}

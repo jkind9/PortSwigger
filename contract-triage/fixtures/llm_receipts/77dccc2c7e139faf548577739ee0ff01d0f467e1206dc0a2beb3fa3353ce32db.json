@@ -1,5 +1,0 @@
-{
-  "model": "gpt-oss:20b",
-  "prompt": "You are drafting a short reply to a counterparty's requested contract change,\non behalf of an in-house legal team. Write 2-3 professional sentences responding to THEIR\nspecific proposal below, accepting or countering it strictly per the precedent position.\nRefer to the counterparty's actual figures/wording; do not invent terms that are not in\nthe precedent or the proposal.\n\nCLAUSE: Governing Law\nTHE COUNTERPARTY'S PROPOSED CLAUSE: This Agreement is governed by the laws of Scotland, and the Scottish courts have exclusive jurisdiction over any dispute arising out of or in connection with it.\nPRECEDENT (our previously agreed position): Closest precedent P4 (Caledonia Systems Ltd, 2024-09-15): Accepted. Scots law agreed; no other changes.\n\nReply with only the draft text, no preamble.",
-  "response": "We accept the governing law clause as proposed, consistent with our prior agreement under precedent P4."
-}
