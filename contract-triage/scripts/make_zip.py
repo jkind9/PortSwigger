@@ -15,36 +15,39 @@ import sys
 import zipfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-PARENT = REPO.parent  # contains task_list/
-
-EXCLUDE_PARTS = {".git", "__pycache__", ".pytest_cache"}
-EXCLUDE_SUFFIXES = {".pyc"}
+REPO = Path(__file__).resolve().parent.parent  # contract-triage/
 
 
-def tracked_files() -> list[Path]:
+def _toplevel() -> Path:
     out = subprocess.run(
-        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True
+        ["git", "rev-parse", "--show-toplevel"], cwd=REPO, capture_output=True, text=True, check=True
     )
-    return [REPO / line for line in out.stdout.splitlines() if line.strip()]
+    return Path(out.stdout.strip())
 
 
-def task_list_files() -> list[Path]:
-    root = PARENT / "task_list"
-    if not root.exists():
-        raise FileNotFoundError(f"task_list not found next to the repo: {root}")
-    return [
-        p for p in sorted(root.rglob("*"))
-        if p.is_file()
-        and not any(part in EXCLUDE_PARTS for part in p.parts)
-        and p.suffix not in EXCLUDE_SUFFIXES
-    ]
+TOPLEVEL = _toplevel()
+
+# Ship the deliverable and its task history; keep the brief (JD.txt) and repo
+# housekeeping out of the reviewer's zip.
+INCLUDE_PREFIXES = ("contract-triage/", "task_list/")
+
+
+def submission_files() -> list[tuple[Path, str]]:
+    out = subprocess.run(
+        ["git", "ls-files"], cwd=TOPLEVEL, capture_output=True, text=True, check=True
+    )
+    entries = []
+    for line in out.stdout.splitlines():
+        rel = line.strip()
+        if rel and rel.startswith(INCLUDE_PREFIXES):
+            entries.append((TOPLEVEL / rel, rel))
+    return entries
 
 
 def build_log() -> str:
     out = subprocess.run(
         ["git", "log", "--reverse", "--format=%ci  %s"],
-        cwd=REPO, capture_output=True, text=True, check=True,
+        cwd=TOPLEVEL, capture_output=True, text=True, check=True,
     )
     return (
         "# Build log\n\nGenerated from the repository's commit timestamps — the honest "
@@ -61,7 +64,7 @@ def run_tests() -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=PARENT / "contract-triage-submission.zip")
+    ap.add_argument("--out", type=Path, default=TOPLEVEL / "contract-triage-submission.zip")
     ap.add_argument(
         "--include-git", action="store_true",
         help="also pack .git (exposes author name/email and full history — deliberate choice)",
@@ -72,15 +75,11 @@ def main() -> int:
     if not args.skip_tests:
         run_tests()
 
-    entries: list[tuple[Path, str]] = []
-    for path in tracked_files():
-        entries.append((path, f"contract-triage/{path.relative_to(REPO).as_posix()}"))
-    for path in task_list_files():
-        entries.append((path, f"task_list/{path.relative_to(PARENT / 'task_list').as_posix()}"))
+    entries = submission_files()
     if args.include_git:
-        for path in sorted((REPO / ".git").rglob("*")):
+        for path in sorted((TOPLEVEL / ".git").rglob("*")):
             if path.is_file():
-                entries.append((path, f"contract-triage/{path.relative_to(REPO).as_posix()}"))
+                entries.append((path, path.relative_to(TOPLEVEL).as_posix()))
 
     with zipfile.ZipFile(args.out, "w", zipfile.ZIP_DEFLATED) as zf:
         for path, arcname in entries:

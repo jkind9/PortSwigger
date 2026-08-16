@@ -1,7 +1,7 @@
 ---
 id: "06"
 title: wrap-up pass - audit blockers, evals suite, packaging
-status: in_progress
+status: closed
 priority: MED
 type: infra
 blocked_by: []
@@ -74,16 +74,15 @@ pipeline functions directly.
 
 ## Receipts
 
-(to be filled at close)
-
 | field | value |
 |---|---|
-| closing commit | . |
-| files changed | . |
-| test | . |
-| before / after | . |
-| result | . |
+| closing commit | ab3bdcd (+ this close); repo restructured to PortSwigger root with contract-triage history merged |
+| files changed | matcher.py + precedents.json (direction-aware retrieval); bounds.py (3 rules implemented); ground_truth.json (legal/det/with-llm split); evals/{run_evals,mutate,bench_models}.py + results.md + models.md; tests/test_e2e_llm_cached.py; autofill.py + annotate.py (policy-decides-model-words); report.py (base/effective labels); fixtures/llm_receipts (pruned to 15); onepager.html; scripts/{make_zip,prune_receipts}.py; README/PLAN alignment |
+| test | 155 passed; evals exit 0: 6/6 det + 6/6 with-llm, 0 false greens vs wording, 1 vs legal (the documented probe), 5/5 precedent citations, 25/26 mutants, judge noise 0 |
+| before / after | audit blockers: cap draft contradicted verdict -> accepts GBP 250,000 citing P3; 3 bounds fail-open -> fail-closed with tests; promised evals absent -> built and green; ground truth relabelled miss -> reported as false green vs legal truth; docs described embeddings -> describe stdlib reality |
+| result | submission zip builds (tracked contract-triage + task_list + BUILD_LOG.md, JD/.git/caches excluded, sha256 printed, test-gated). Remaining human steps: record the 60-90s walkthrough video (drop it in contract-triage/ and rebuild zip), decide whether .git ships (--include-git; exposes author email), and print onepager.html to PDF if a PDF is preferred |
 
 Notes / caveats / follow-ups:
 
-- still open because the wrap-up pass is being executed this session.
+- llama3:8b bench shows the judge_error path working in the wild (unusable JSON -> verdict stands).
+- negation_dropped mutant lands AMBER not RED (mis-ranked, never green) - kept as honest calibration data in results.md.
