@@ -83,7 +83,7 @@ class TestArtifactShape:
         }
         row = art["clauses"][0]
         assert set(row) == {
-            "ordinal", "heading", "template_clause", "similarity", "status", "delta",
+            "ordinal", "heading", "text", "template_clause", "similarity", "status", "delta",
         }
 
     def test_deviation_rows_carry_a_delta_with_both_sides(self):
