@@ -1,0 +1,20 @@
+{
+  "source_file": "05_stark_structural.txt",
+  "deviations": [
+    {
+      "ordinal": 2,
+      "template_clause": 2,
+      "retrieved": [
+        {
+          "precedent": "P9",
+          "similarity": 0.0472,
+          "rank": 1
+        }
+      ],
+      "bounds_check": "violation",
+      "rag": "RED",
+      "reason": "[P9] matches a previously REFUSED ask \u2014 counter per precedent",
+      "suggested_response": null
+    }
+  ]
+}

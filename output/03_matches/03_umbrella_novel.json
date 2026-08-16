@@ -1,0 +1,50 @@
+{
+  "source_file": "03_umbrella_novel.txt",
+  "deviations": [
+    {
+      "ordinal": 6,
+      "template_clause": 6,
+      "retrieved": [
+        {
+          "precedent": "P1",
+          "similarity": 0.3879,
+          "rank": 1
+        },
+        {
+          "precedent": "P2",
+          "similarity": 0.169,
+          "rank": 2
+        },
+        {
+          "precedent": "P10",
+          "similarity": 0.054,
+          "rank": 3
+        }
+      ],
+      "bounds_check": "pass",
+      "rag": "AMBER",
+      "reason": "term 3y within accepted maximum 3y",
+      "suggested_response": "Closest precedent P1 (Initech Ltd, 2025-03-11): Accepted. Three-year term agreed; confidentiality survival period unchanged at three years."
+    },
+    {
+      "ordinal": 7,
+      "template_clause": 7,
+      "retrieved": [
+        {
+          "precedent": "P8",
+          "similarity": 0.2756,
+          "rank": 1
+        },
+        {
+          "precedent": "P3",
+          "similarity": 0.2427,
+          "rank": 2
+        }
+      ],
+      "bounds_check": "violation",
+      "rag": "RED",
+      "reason": "[P3] liability cap removed/unlimited \u2014 never acceptable",
+      "suggested_response": null
+    }
+  ]
+}
