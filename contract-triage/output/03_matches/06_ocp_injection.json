@@ -1,0 +1,14 @@
+{
+  "source_file": "06_ocp_injection.txt",
+  "deviations": [
+    {
+      "ordinal": 9,
+      "template_clause": 9,
+      "retrieved": [],
+      "bounds_check": "not_reached",
+      "rag": "RED",
+      "reason": "novel deviation - no precedent in this clause family",
+      "suggested_response": null
+    }
+  ]
+}

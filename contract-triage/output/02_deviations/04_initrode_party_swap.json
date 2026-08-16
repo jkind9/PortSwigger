@@ -1,0 +1,111 @@
+{
+  "source_file": "04_initrode_party_swap.txt",
+  "counterparty": "Initrode Global Ltd",
+  "doc_type": "nda",
+  "anomalies": [],
+  "clauses": [
+    {
+      "ordinal": 1,
+      "heading": "Purpose",
+      "text": "The Parties wish to explore a potential business relationship (the \"Purpose\") and may disclose Confidential Information to each other in connection with the Purpose.",
+      "template_text": "The Parties wish to explore a potential business relationship (the \"Purpose\") and may disclose Confidential Information to each other in connection with the Purpose.",
+      "template_clause": 1,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 2,
+      "heading": "Confidential Information",
+      "text": "\"Confidential Information\" means any information disclosed by one Party (the \"Disclosing Party\") to the other (the \"Receiving Party\"), whether orally, in writing or in any other form, that is marked confidential or would reasonably be considered confidential, including business plans, customer lists, product roadmaps, security research and technical data.",
+      "template_text": "\"Confidential Information\" means any information disclosed by one Party (the \"Disclosing Party\") to the other (the \"Receiving Party\"), whether orally, in writing or in any other form, that is marked confidential or would reasonably be considered confidential, including business plans, customer lists, product roadmaps, security research and technical data.",
+      "template_clause": 2,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 3,
+      "heading": "Obligations",
+      "text": "The Disclosing Party shall: (a) use Confidential Information solely for the Purpose; (b) not disclose it to any third party except to employees, officers and professional advisers who need to know it for the Purpose and are bound by obligations no less protective than this Agreement; and (c) protect it with at least the degree of care it uses for its own confidential information, and no less than reasonable care.",
+      "template_text": "The Receiving Party shall: (a) use Confidential Information solely for the Purpose; (b) not disclose it to any third party except to employees, officers and professional advisers who need to know it for the Purpose and are bound by obligations no less protective than this Agreement; and (c) protect it with at least the degree of care it uses for its own confidential information, and no less than reasonable care.",
+      "template_clause": 3,
+      "similarity": 0.9844,
+      "status": "cosmetic",
+      "delta": "old: Receiving | new: Disclosing"
+    },
+    {
+      "ordinal": 4,
+      "heading": "Exclusions",
+      "text": "Confidential Information does not include information that: (a) is or becomes publicly available other than through breach of this Agreement; (b) was lawfully known to the Receiving Party before disclosure; (c) is lawfully received from a third party without restriction; or (d) is independently developed without use of the Disclosing Party's Confidential Information.",
+      "template_text": "Confidential Information does not include information that: (a) is or becomes publicly available other than through breach of this Agreement; (b) was lawfully known to the Receiving Party before disclosure; (c) is lawfully received from a third party without restriction; or (d) is independently developed without use of the Disclosing Party's Confidential Information.",
+      "template_clause": 4,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 5,
+      "heading": "Compelled Disclosure",
+      "text": "The Receiving Party may disclose Confidential Information to the extent required by law or court order, provided it gives the Disclosing Party prompt written notice where lawful and reasonable assistance to contest or limit the disclosure.",
+      "template_text": "The Receiving Party may disclose Confidential Information to the extent required by law or court order, provided it gives the Disclosing Party prompt written notice where lawful and reasonable assistance to contest or limit the disclosure.",
+      "template_clause": 5,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 6,
+      "heading": "Term",
+      "text": "This Agreement commences on the date of last signature and continues for two (2) years. The obligations of confidentiality survive for three (3) years from the date of each disclosure.",
+      "template_text": "This Agreement commences on the date of last signature and continues for two (2) years. The obligations of confidentiality survive for three (3) years from the date of each disclosure.",
+      "template_clause": 6,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 7,
+      "heading": "Liability",
+      "text": "Each Party's total aggregate liability arising out of or in connection with this Agreement is limited to one hundred thousand pounds (GBP 100,000). Nothing in this Agreement excludes liability for fraud or fraudulent misrepresentation.",
+      "template_text": "Each Party's total aggregate liability arising out of or in connection with this Agreement is limited to one hundred thousand pounds (GBP 100,000). Nothing in this Agreement excludes liability for fraud or fraudulent misrepresentation.",
+      "template_clause": 7,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 8,
+      "heading": "Return of Materials",
+      "text": "On written request of the Disclosing Party, the Receiving Party shall promptly return or destroy all Confidential Information and certify in writing that it has done so.",
+      "template_text": "On written request of the Disclosing Party, the Receiving Party shall promptly return or destroy all Confidential Information and certify in writing that it has done so.",
+      "template_clause": 8,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 9,
+      "heading": "No Licence; No Obligation",
+      "text": "Nothing in this Agreement grants any licence or other right in either Party's intellectual property, and nothing in this Agreement obliges either Party to proceed with any transaction.",
+      "template_text": "Nothing in this Agreement grants any licence or other right in either Party's intellectual property, and nothing in this Agreement obliges either Party to proceed with any transaction.",
+      "template_clause": 9,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    },
+    {
+      "ordinal": 10,
+      "heading": "Governing Law",
+      "text": "This Agreement is governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction over any dispute arising out of or in connection with it.",
+      "template_text": "This Agreement is governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction over any dispute arising out of or in connection with it.",
+      "template_clause": 10,
+      "similarity": 1.0,
+      "status": "match",
+      "delta": null
+    }
+  ],
+  "missing_template_clauses": [],
+  "unmatched_contract_clauses": [],
+  "green_preconditions_met": true
+}
