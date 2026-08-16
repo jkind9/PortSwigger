@@ -7,7 +7,7 @@ see: numbers (a cap or term change is tiny in characters, enormous in
 meaning) and negation/modal words (inserting "not" flips an obligation).
 Everything else is a deviation, and the delta (removed -> added tokens) is
 what p3 embeds and bounds-checks. Known limit, by design: a defined-term swap
-("Disclosing" for "Receiving") trips nothing — that is the characterised
+("Disclosing" for "Receiving") trips nothing - that is the documented
 blind spot the p5 judge exists for.
 """
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Canonical document schema — the contract between pipeline stages.
+"""Canonical document schema - the contract between pipeline stages.
 
 p1 produces a ParsedDocument; p2..p4 consume it. Anomalies are recorded, never
 swallowed: any anomaly on a document disqualifies it from GREEN downstream

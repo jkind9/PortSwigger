@@ -2,7 +2,7 @@
 
 Hybrid search in miniature: a hard metadata filter (template clause family)
 runs BEFORE vector ranking, so a liability deviation only ever competes
-against liability precedents — the mitigation for boilerplate-dominated
+against liability precedents - the mitigation for boilerplate-dominated
 similarity (PLAN.md §3). Same shape as an OpenSearch hybrid query.
 """
 from __future__ import annotations
@@ -48,7 +48,7 @@ class VectorIndex:
 
     def query(self, text: str, template_clause: int, k: int = 3) -> list[Retrieved]:
         """Top-k precedents for `text`, restricted to the clause family.
-        An empty result means the family has no precedents at all — the
+        An empty result means the family has no precedents at all - the
         caller must treat that as novelty, not as an error."""
         candidates = self.family(template_clause)
         query_vec = self._model.vector(text)

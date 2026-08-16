@@ -10,7 +10,7 @@ REPO = Path(__file__).parent.parent
 
 # DETERMINISTIC-layer expectations (ground_truth.json expected_deterministic_overall).
 # Contract 04 is legally RED (expected_legal_overall) but the deterministic layer is
-# documented to miss it — the evals count that as a false green against legal truth;
+# documented to miss it - the evals count that as a false green against legal truth;
 # this test pins the layer's behaviour, not the legal answer.
 EXPECTED_OVERALL = {
     "01_acme_clean.txt": "GREEN",
@@ -41,12 +41,14 @@ class TestDeterministicEndToEnd:
         assert (tmp_path / "queue.json").exists()
         assert (tmp_path / "queue_report.html").exists()
 
-    def test_report_names_every_contract_and_carries_no_second_opinions(self, tmp_path):
+    def test_report_names_every_contract_and_carries_no_model_checks(self, tmp_path):
         run(REPO / "data", tmp_path)
         report = (tmp_path / "queue_report.html").read_text(encoding="utf-8")
         for name in EXPECTED_OVERALL:
             assert name in report
-        assert "Second opinion" not in report  # deterministic run: none
+        # deterministic run: no model-check annotations, no raised priorities
+        assert "Additional model check" not in report
+        assert "Review priority" not in report
 
     def test_rerun_is_deterministic(self, tmp_path):
         first = run(REPO / "data", tmp_path / "a")

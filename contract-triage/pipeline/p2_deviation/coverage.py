@@ -1,5 +1,5 @@
 """Assemble the p2 artifact and answer the one safety question:
-green_preconditions_met. GREEN is a conjunction — full structural coverage in
+green_preconditions_met. GREEN is a conjunction - full structural coverage in
 both directions, a recognised document type, zero parse anomalies, and every
 clause either matching or provably cosmetic. Any doubt is False.
 The artifact shape is the contract documented in README.md.

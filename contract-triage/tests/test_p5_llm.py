@@ -1,6 +1,6 @@
-"""p5 without a network: fake transports prove the cache, the ratchet, and
-the injection-immunity property. The ratchet tests are the security case —
-whatever the model outputs, verdicts can only go up."""
+"""p5 without a network: fake transports prove the cache, the one-way raise
+rule, and the injection-immunity property. The raise-rule tests are the
+security case: whatever the model outputs, verdicts can only go up."""
 import json
 
 import pytest
@@ -53,7 +53,7 @@ class TestCache:
             client_mod.OLLAMA_URL = original
 
 
-class TestRatchet:
+class TestRaiseOnlyRule:
     TEMPLATE = "The Receiving Party shall return all materials."
     CONTRACT = "The Disclosing Party shall return all materials."
 
@@ -91,6 +91,22 @@ class TestRatchet:
         assert judge_clause(client, "t", "c", "RED", ordinal=1) is None
         assert calls == []
 
+    def test_string_false_is_not_an_escalation(self, tmp_path):
+        # bool("false") is True in Python; the parser must not fall for it.
+        ann = self._judge(
+            tmp_path, '{"escalate": "false", "to": "RED", "reason": "should be ignored"}'
+        )
+        assert ann is None
+
+    def test_string_true_is_accepted_as_boolean(self, tmp_path):
+        ann = self._judge(tmp_path, '{"escalate": "true", "to": "RED", "reason": "swap"}')
+        assert ann["escalated_to"] == "RED"
+
+    def test_non_boolean_escalate_value_is_a_judge_error(self, tmp_path):
+        ann = self._judge(tmp_path, '{"escalate": "yes", "to": "RED", "reason": "x"}')
+        assert ann["kind"] == "judge_error"
+        assert ann["escalated_to"] is None
+
     def test_malformed_response_is_an_error_annotation_not_a_crash(self, tmp_path):
         ann = self._judge(tmp_path, "I think this contract is probably fine!")
         assert ann["kind"] == "judge_error"
@@ -103,6 +119,59 @@ class TestRatchet:
             'Here is my analysis: {"escalate": true, "to": "RED", "reason": "swap"} hope that helps',
         )
         assert ann["escalated_to"] == "RED"
+
+
+class TestDraftSanitiser:
+    """Outbound draft wording must not reveal internal negotiation history:
+    no precedent IDs, no other customer's name, no internal dates."""
+
+    LEAKY = (
+        "We accept the governing law clause as proposed. "
+        "This aligns with our policy and the precedent set in P4 "
+        "(Caledonia Systems Ltd, 2024-09-15)."
+    )
+
+    def _draft(self, tmp_path, response, internal_names=()):
+        from pipeline.p5_llm_context.autofill import draft_reply
+
+        client, _ = _client(tmp_path, [response])
+        return draft_reply(
+            client, "Governing Law", "proposed text", "precedent response", 10,
+            basis="jurisdiction on the accepted list", internal_names=internal_names,
+        )
+
+    def test_precedent_id_sentence_is_dropped(self, tmp_path):
+        body = self._draft(tmp_path, self.LEAKY)["body"]
+        assert "P4" not in body
+        assert "Caledonia" not in body
+        assert "precedent" not in body.lower()
+        assert body.startswith("We accept the governing law clause as proposed.")
+
+    def test_internal_customer_name_is_dropped_even_without_an_id(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the proposed term. Initech Ltd agreed the same term last year.",
+            internal_names=("Initech Ltd",),
+        )["body"]
+        assert "Initech" not in body
+        assert body == "We accept the proposed term."
+
+    def test_internal_date_sentence_is_dropped(self, tmp_path):
+        body = self._draft(
+            tmp_path,
+            "We accept the cap as proposed. The same figure was agreed on 2025-03-11.",
+        )["body"]
+        assert "2025-03-11" not in body
+        assert body == "We accept the cap as proposed."
+
+    def test_fully_internal_draft_falls_back_to_a_generic_acceptance(self, tmp_path):
+        body = self._draft(tmp_path, "Per precedent P1, accept.")["body"]
+        assert body  # never empty
+        assert "P1" not in body and "precedent" not in body.lower()
+
+    def test_clean_draft_passes_through_unchanged(self, tmp_path):
+        clean = "We accept the liability cap of GBP 250,000 as proposed. The fraud carve-out is retained."
+        assert self._draft(tmp_path, clean)["body"] == clean
 
 
 class TestAnnotateContract:

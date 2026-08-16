@@ -85,7 +85,7 @@ class TestClassify:
         # nothing and stays above the cosmetic floor. This test PINS the miss:
         # if the deterministic layer ever starts catching it, the p5 judge
         # probe and the eval story must be rewritten. (A two-word swap in a
-        # short clause IS caught — see the ground-truth probe note.)
+        # short clause IS caught - see the ground-truth probe note.)
         template_obligations = (
             "The Receiving Party shall: (a) use Confidential Information solely for the "
             "Purpose; (b) not disclose it to any third party except to employees, officers "

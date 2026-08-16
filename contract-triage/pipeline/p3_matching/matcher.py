@@ -53,7 +53,7 @@ def _rerank_by_direction(
     ]
 
 
-# Bounds rules verify the RESULTING clause state (full text — it carries the
+# Bounds rules verify the RESULTING clause state (full text - it carries the
 # units and context the edit tokens lack: "three (3) YEARS", "GBP 250,000"),
 # while retrieval queries the focused delta, which discriminates better.
 

@@ -1,8 +1,8 @@
-"""queue_report.html — the artifact a lawyer opens Monday morning.
+"""queue_report.html: the artifact a lawyer opens Monday morning.
 
-Self-contained (inline CSS, no external requests). Base verdicts are the
-deterministic system's; p5 annotations render as a visually distinct "second
-opinion" that can only ever ADD caution.
+Self-contained (inline CSS, no external requests). Initial results are the
+deterministic system's; p5 annotations render as a visually distinct
+"additional model check" that can only ever ADD caution.
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
             for c in result["clauses"]
         )
         findings = "".join(
-            f"<tr><td>—</td><td>{_badge(f['rag'])}</td><td></td>"
+            f"<tr><td></td><td>{_badge(f['rag'])}</td><td></td>"
             f"<td class='reason'>{html.escape(f['detail'])}</td></tr>"
             for f in result["findings"]
         )
@@ -61,9 +61,12 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
             if a["kind"] == "draft":
                 label = f"Suggested reply, clause {a['ordinal']}"
             elif a["kind"] == "escalation":
-                label = f"Second opinion → {html.escape(a['escalated_to'])}, clause {a['ordinal']}"
+                label = (
+                    f"Additional model check, clause {a['ordinal']}: "
+                    f"raised to {html.escape(a['escalated_to'])}"
+                )
             else:
-                label = f"Judge note, clause {a['ordinal']}"
+                label = f"Model check note, clause {a['ordinal']}"
             return f"<div class='second'><b>{label}:</b> {html.escape(a['body'])}</div>"
 
         second = "".join(_annotation_div(a) for a in anns)
@@ -71,7 +74,8 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
         second_opinion = row.get("second_opinion")
         if second_opinion:
             verdict_html = (
-                f"Base: {_badge(row['overall'])} · Effective triage: {_badge(second_opinion)}"
+                f"Initial result: {_badge(row['overall'])} · "
+                f"Review priority: {_badge(second_opinion)}"
             )
         else:
             verdict_html = _badge(row["overall"])
@@ -88,7 +92,7 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
         cards.append(
             f"<div class='card'><span class='pos'>#{row['position']}</span>"
             f"{verdict_html} <b>{html.escape(row['contract'])}</b>"
-            f" — {html.escape(row['counterparty'] or 'unknown counterparty')}"
+            f" · {html.escape(row['counterparty'] or 'unknown counterparty')}"
             f"{lead_reason}{second}"
             f"<details><summary>{_plural(len(result['clauses']), 'clause')}, "
             f"{_plural(len(result['findings']), 'finding')}</summary>"
@@ -101,6 +105,6 @@ def render_report(queue: dict, results: list[dict], annotations: dict | None = N
         f"<style>{_CSS}</style><h1>Contract triage queue</h1>"
         "<p class='sub'>Read top to bottom. RED needs a proper read; AMBER arrives with its "
         "precedent; GREEN is fast-track eligible (sample per policy). Purple boxes are "
-        "escalate-only second opinions from the local model — they can add caution, never "
-        "remove it.</p>" + "".join(cards)
+        "additional checks from a local language model. They can raise a contract's review "
+        "priority, never lower it.</p>" + "".join(cards)
     )

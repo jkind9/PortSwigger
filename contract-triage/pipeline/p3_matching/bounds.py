@@ -2,7 +2,7 @@
 
 Each precedent's `bounds` maps rule keys to limits. Rules extract numbers and
 signals from the deviation's NEW text and check them. Three outcomes:
-"pass", "violation", "unparseable" — and both non-pass outcomes mean RED.
+"pass", "violation", "unparseable" - and both non-pass outcomes mean RED.
 Unknown rule keys are unparseable, not skipped: a limit we cannot enforce
 must not silently count as enforced.
 """
@@ -52,7 +52,7 @@ def _check_term_years_max(limit, new_text: str) -> BoundsResult:
 
 def _check_cap_max(limit, new_text: str) -> BoundsResult:
     if _CAP_REMOVAL_RE.search(new_text):
-        return BoundsResult("violation", "liability cap removed/unlimited — never acceptable")
+        return BoundsResult("violation", "liability cap removed/unlimited; never acceptable")
     amounts = extract_gbp_amounts(new_text)
     if not amounts:
         return BoundsResult("unparseable", "no GBP amount found in deviation text")
@@ -64,7 +64,7 @@ def _check_cap_max(limit, new_text: str) -> BoundsResult:
 
 def _check_cap_min(limit, new_text: str) -> BoundsResult:
     if _CAP_REMOVAL_RE.search(new_text):
-        return BoundsResult("violation", "liability cap removed/unlimited — never acceptable")
+        return BoundsResult("violation", "liability cap removed/unlimited; never acceptable")
     amounts = extract_gbp_amounts(new_text)
     if not amounts:
         return BoundsResult("unparseable", "no GBP amount found in deviation text")
@@ -78,7 +78,7 @@ def _check_cap_removal(limit, new_text: str) -> BoundsResult:
     if str(limit).lower() != "never":
         return BoundsResult("unparseable", f"unrecognised cap_removal policy {limit!r}")
     if _CAP_REMOVAL_RE.search(new_text):
-        return BoundsResult("violation", "liability cap removed/unlimited — never acceptable")
+        return BoundsResult("violation", "liability cap removed/unlimited; never acceptable")
     return BoundsResult("pass", "cap still present")
 
 
@@ -95,31 +95,53 @@ def _check_jurisdictions(allowed, new_text: str) -> BoundsResult:
 def _refused_ask(limit, new_text: str) -> BoundsResult:
     # A refuse-type bound fires by virtue of the match itself: the counterparty
     # is asking the thing we previously refused.
-    return BoundsResult("violation", "matches a previously REFUSED ask — counter per precedent")
+    return BoundsResult("violation", "matches a previously REFUSED ask; counter per precedent")
 
 
 _COPIES_RE = re.compile(
     r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b[^.]*?\bcop(?:y|ies)\b", re.I
 )
 _FLOW_DOWN_RE = re.compile(r"no less protective|equally protective|flow[- ]down", re.I)
+# Negation directly governing "bound" ("need not be bound", "not bound",
+# "no obligation to be bound") defeats otherwise-protective wording.
+_FLOW_DOWN_NEGATED_RE = re.compile(
+    r"\b(?:need\s+not|not|never|no\s+obligation)\s+(?:to\s+)?(?:be\s+)?bound\b", re.I
+)
 _PERPETUAL_RE = re.compile(r"perpetu|indefinite|in perpetuity|for as long as|without limit of time", re.I)
 _TRADE_SECRET_RE = re.compile(r"trade secret", re.I)
+# A trade-secret mention only limits the scope when it is restrictive
+# ("constituting a trade secret", "trade secrets only", "limited to trade secrets").
+_TRADE_SECRET_LIMITED_RE = re.compile(
+    r"(?:constitut\w*|only|solely|limited\s+to|in\s+respect\s+of|for)\s+(?:\w+\s+){0,3}?trade\s+secrets?\b"
+    r"|trade\s+secrets?\s+only\b",
+    re.I,
+)
+# "All Confidential Information, including trade secrets" is a superset, not a limit.
+_BROAD_SCOPE_RE = re.compile(
+    r"\b(?:all|any and all|every)\b[^.]{0,80}?\b(?:information|obligations?)\b"
+    r"|\bincluding\b[^.]{0,40}?\btrade\s+secrets?\b",
+    re.I,
+)
 
 
 def _check_archival_copies(limit, new_text: str) -> BoundsResult:
-    match = _COPIES_RE.search(new_text)
-    if match is None:
+    raws = _COPIES_RE.findall(new_text)
+    if not raws:
         return BoundsResult("unparseable", "no copy count found in deviation text")
-    raw = match.group(1).lower()
-    count = int(raw) if raw.isdigit() else _WORD_NUMBERS[raw]
-    if count <= limit:
-        return BoundsResult("pass", f"{count} archival cop{'y' if count == 1 else 'ies'} within accepted maximum {limit}")
-    return BoundsResult("violation", f"{count} copies exceeds accepted maximum {limit}")
+    # Worst count wins: "one archival copy and 99 backup copies" is judged on the 99.
+    worst = max(int(raw) if raw.isdigit() else _WORD_NUMBERS[raw.lower()] for raw in raws)
+    if worst <= limit:
+        return BoundsResult("pass", f"{worst} archival cop{'y' if worst == 1 else 'ies'} within accepted maximum {limit}")
+    return BoundsResult("violation", f"{worst} copies exceeds accepted maximum {limit}")
 
 
 def _check_flow_down(limit, new_text: str) -> BoundsResult:
     if limit is not True:
         return BoundsResult("unparseable", f"unrecognised flow_down_required policy {limit!r}")
+    if _FLOW_DOWN_NEGATED_RE.search(new_text):
+        return BoundsResult(
+            "violation", "flow-down (no-less-protective) obligation is explicitly negated"
+        )
     if _FLOW_DOWN_RE.search(new_text):
         return BoundsResult("pass", "flow-down protective wording present")
     return BoundsResult(
@@ -132,10 +154,19 @@ def _check_perpetual_survival(limit, new_text: str) -> BoundsResult:
         return BoundsResult("unparseable", f"unrecognised perpetual_survival_scope policy {limit!r}")
     if not _PERPETUAL_RE.search(new_text):
         return BoundsResult("unparseable", "no perpetual/indefinite survival wording found")
+    if _BROAD_SCOPE_RE.search(new_text):
+        return BoundsResult(
+            "violation", "perpetual survival for ALL information; accepted only for trade secrets"
+        )
+    if _TRADE_SECRET_LIMITED_RE.search(new_text):
+        return BoundsResult("pass", "perpetual survival limited to trade secrets; accepted scope")
     if _TRADE_SECRET_RE.search(new_text):
-        return BoundsResult("pass", "perpetual survival limited to trade secrets — accepted scope")
+        return BoundsResult(
+            "unparseable",
+            "trade secrets mentioned but survival scope not clearly limited to them",
+        )
     return BoundsResult(
-        "violation", "perpetual survival for ALL information — accepted only for trade secrets"
+        "violation", "perpetual survival for ALL information; accepted only for trade secrets"
     )
 
 
@@ -167,7 +198,7 @@ def check_bounds(bounds: dict, new_text: str) -> BoundsResult:
         rule = _RULES.get(key)
         if rule is None:
             results.append(
-                BoundsResult("unparseable", f"unknown bound key {key!r} — cannot enforce, fail closed")
+                BoundsResult("unparseable", f"unknown bound key {key!r}; cannot enforce, fail closed")
             )
         else:
             results.append(rule(limit, new_text))

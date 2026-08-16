@@ -58,7 +58,7 @@ def contract_result(
                 "rag": "RED",
                 "detail": (
                     f"template clause {t_ordinal} ({template_headings.get(t_ordinal, '?')}) "
-                    "is missing from this contract — a deleted protective clause"
+                    "is missing from this contract; a deleted protective clause"
                 ),
             }
         )
@@ -66,7 +66,7 @@ def contract_result(
         findings.append(
             {
                 "rag": "RED",
-                "detail": f"contract clause {c_ordinal} has no template counterpart — novel clause",
+                "detail": f"contract clause {c_ordinal} has no template counterpart; novel clause",
             }
         )
     for anomaly in deviation_artifact["anomalies"]:
@@ -106,8 +106,8 @@ def contract_result(
 def build_queue(results: list[dict]) -> dict:
     """RED first (most red items first), then AMBER by risk weight, then GREEN.
 
-    A p5 second opinion participates in ORDERING at its escalated severity —
-    a GREEN the judge flagged RED must not sit at the bottom of the queue —
+    A p5 second opinion participates in ORDERING at its escalated severity -
+    a GREEN the judge flagged RED must not sit at the bottom of the queue -
     but the base verdict is never rewritten: the row shows both."""
 
     def effective(r: dict) -> str:

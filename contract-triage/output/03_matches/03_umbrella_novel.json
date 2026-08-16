@@ -43,7 +43,7 @@
       ],
       "bounds_check": "violation",
       "rag": "RED",
-      "reason": "[P3] liability cap removed/unlimited \u2014 never acceptable",
+      "reason": "[P3] liability cap removed/unlimited; never acceptable",
       "suggested_response": null
     }
   ]

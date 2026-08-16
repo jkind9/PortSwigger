@@ -17,32 +17,33 @@ Mismatches: 0
 | metric | result |
 |---|---|
 | deterministic overall verdicts correct | 6/6 |
-| **false greens vs LEGAL truth** | **1** — ['04_initrode_party_swap.txt'] |
-| false greens vs wording deviations (probe excluded) | 0 — hard requirement 0 |
-| overall verdicts correct WITH local model (effective severity) | 6/6 |
-| judge false escalations (vs clause ground truth) | 0 — none |
+| **false greens vs LEGAL truth** | **1** (['04_initrode_party_swap.txt']) |
+| false greens vs wording deviations (probe excluded) | 0 (hard requirement: 0) |
+| overall verdicts correct WITH local model (review priority) | 6/6 |
+| model-check false escalations (vs clause ground truth) | 0 (none) |
 | expected precedent cited on ambers/refusals | 5/5 |
-| clauses needing human attention | 9 of 59 (85% need no reading) |
+| items needing human attention (clause rows + structural findings) | 9 of 61 (85% need no reading) |
 
-## Honest failure analysis
+## Known limitations
 
-The one false green against legal truth is contract 04 — the single-word party-role swap.
-It is the characterised blind spot of similarity-based detection (documented in PLAN.md and
-pinned by a test): the change trips no wire and keeps similarity ~0.985. The escalate-only
-local-model judge catches it, which is why the with-LLM row above reaches 6/6. The number
-is reported against legal truth rather than excluded, because an evaluation that relabels
-its misses as expected successes is not an evaluation.
+The false green against legal truth is contract 04, the single-word party-role swap. Text
+similarity cannot see it: the change trips no keyword check and keeps similarity around
+0.985. This blind spot is documented in PLAN.md and pinned by a test. The local-model
+check catches it, which is why the with-model row above reaches 6/6. The miss is counted
+against legal truth rather than excluded, so the limitation stays visible in the headline
+number.
 
-The bounds layer's number/negation extraction is regex-level; anything it cannot parse
-lands RED (fail closed), so its failure mode is queue noise, never a wave-through.
+The rules that check numbers and negation in clause text are regular-expression level.
+Wording they cannot parse is routed to a human (RED), so their failure mode is extra
+review work, not a bad contract passing.
 
-One generated mutant also misses its derived verdict: `negation_dropped` (deleting "not"
-from "not disclose") lands AMBER instead of RED — the tripwire correctly forces a
-deviation, but retrieval then matches the disclosure-scope precedent and its bounds pass.
-The clause is still read by a human with a citation attached (never GREEN); ranking it
-below the true REDs is the cost. A semantic judge pass over deviations, not just
-cosmetic/amber clauses, is the plausible fix and is left as future work rather than
-patched to make this report clean.
+One generated mutant misses its derived verdict: `negation_dropped` (deleting "not" from
+"not disclose") lands AMBER instead of RED. The change is detected and forced to a
+deviation, but retrieval then matches the disclosure-scope precedent and its limits pass.
+The clause is still read by a human with a citation attached (never GREEN); the cost is
+that it ranks below the true REDs. Running the semantic model check over all deviations,
+not just near-identical and AMBER clauses, is the likely fix and is left as future work
+rather than patched to make this report clean.
 
 ## Threshold sensitivity
 
@@ -69,7 +70,7 @@ cosmetic=0.99 align=0.60: CHANGED -> ('RED', 'AMBER', 'RED', 'RED', 'RED', 'RED'
 
 ## Generated mutation set
 
-26 mechanically generated mutants of the clean contract; 25/26 land at their derived verdict. Misses are listed and kept — they are calibration information, not embarrassments.
+26 mechanically generated mutants of the clean contract; 25/26 land at their derived verdict. Misses are listed below rather than removed from the set.
 
 ```
 PASS  delete_clause_01             expected RED    got RED
@@ -100,15 +101,15 @@ PASS  definition_marked_only       expected RED    got RED
 MISS  negation_dropped             expected RED    got AMBER
 ```
 
-## Mutation-testing receipts (test-suite rigour)
+## Deliberate-break checks (test-suite evidence)
 
-Deliberate code breaks made during development, each reverted after confirming the suite
+Code breaks made on purpose during development, each reverted after confirming the suite
 caught it:
 
-| stage | mutation | caught by |
+| stage | break | caught by |
 |---|---|---|
 | p1 | `normalise()` lower-cases text | test_case_is_preserved... (+4 more) |
 | p1 | clause-marker regex loses its line anchor | test_midline_number_period_does_not_split_a_clause |
-| p2 | tripwire check disabled | test_term_change_is_deviation... , test_inserted_negation_is_deviation |
+| p2 | keyword tripwire check disabled | test_term_change_is_deviation... , test_inserted_negation_is_deviation |
 | p3 | family-wide absolute prohibition check disabled | test_marked_only_definition_lands_red_citing_the_refusal |
-| p5 | ratchet severity comparison removed | test_attempted_downgrade_is_structurally_discarded, test_sideways_move_is_discarded |
+| p5 | escalation-only severity comparison removed | test_attempted_downgrade_is_structurally_discarded, test_sideways_move_is_discarded |

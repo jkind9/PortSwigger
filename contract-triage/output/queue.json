@@ -7,9 +7,9 @@
       "overall": "RED",
       "second_opinion": null,
       "reasons": [
-        "contract clause 11 has no template counterpart \u2014 novel clause",
+        "contract clause 11 has no template counterpart; novel clause",
         "clause 6 (Term): term 3y within accepted maximum 3y",
-        "clause 7 (Liability): [P3] liability cap removed/unlimited \u2014 never acceptable"
+        "clause 7 (Liability): [P3] liability cap removed/unlimited; never acceptable"
       ]
     },
     {
@@ -19,8 +19,8 @@
       "overall": "RED",
       "second_opinion": null,
       "reasons": [
-        "template clause 5 (Compelled Disclosure) is missing from this contract \u2014 a deleted protective clause",
-        "clause 2 (Confidential Information): [P9] matches a previously REFUSED ask \u2014 counter per precedent"
+        "template clause 5 (Compelled Disclosure) is missing from this contract; a deleted protective clause",
+        "clause 2 (Confidential Information): [P9] matches a previously REFUSED ask; counter per precedent"
       ]
     },
     {

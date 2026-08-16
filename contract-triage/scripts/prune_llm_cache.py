@@ -1,9 +1,9 @@
-"""Remove cached LLM receipts that no current code path consults.
+"""Remove cached LLM responses that no current code path consults.
 
-Prompts evolved during the build; superseded receipts would ship stale
+Prompts evolved during the build; superseded cache entries would ship stale
 contract-prompt text and confuse a reviewer reading the fixtures. This replays
 the full --llm pipeline and the model bench with a recording cache, then
-deletes any receipt file the replay never touched. Run after any prompt
+deletes any cache file the replay never touched. Run after any prompt
 change + re-record.
 """
 from __future__ import annotations
@@ -33,23 +33,23 @@ def main() -> int:
     from pipeline.run_pipeline import run
 
     def _fail_transport(payload):
-        raise AssertionError("live call during prune replay — record the run first")
+        raise AssertionError("live call during prune replay; record the run first")
 
     with tempfile.TemporaryDirectory() as tmp:
         run(REPO / "data", Path(tmp), llm=True, model="gpt-oss:20b",
-            cache_dir=REPO / "fixtures" / "llm_receipts", transport=_fail_transport)
+            cache_dir=REPO / "fixtures" / "llm_cache", transport=_fail_transport)
 
     sys.path.insert(0, str(REPO / "evals"))
     import bench_models
 
     bench_models.main()
 
-    receipts = set(p.resolve() for p in (REPO / "fixtures" / "llm_receipts").glob("*.json"))
-    stale = receipts - touched
+    cached = set(p.resolve() for p in (REPO / "fixtures" / "llm_cache").glob("*.json"))
+    stale = cached - touched
     for path in sorted(stale):
-        print(f"pruning stale receipt {path.name}")
+        print(f"pruning stale cache entry {path.name}")
         path.unlink()
-    print(f"kept {len(receipts - stale)}, pruned {len(stale)}")
+    print(f"kept {len(cached - stale)}, pruned {len(stale)}")
     return 0
 
 

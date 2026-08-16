@@ -1,7 +1,7 @@
 """Generated adversarial mutations of the clean contract, with derived
 expectations. Volume the hand-written samples cannot provide: every mutation
 is mechanically constructed, so its expected verdict is derivable rather than
-authored — the calibration never saw any of these.
+authored - the calibration never saw any of these.
 
 Import surface: run_mutations() -> (lines, summary). CLI: python evals/mutate.py
 """
@@ -27,7 +27,7 @@ def _mutants() -> list[tuple[str, str, str]]:
     base = CLEAN.read_text(encoding="utf-8")
     mutants: list[tuple[str, str, str]] = []
 
-    # 1) Delete each clause outright (renumbering left broken on purpose —
+    # 1) Delete each clause outright (renumbering left broken on purpose -
     #    real careless edits do both). Expected RED: missing template clause.
     lines = base.split("\n")
     for ordinal in range(1, 11):
@@ -66,7 +66,7 @@ def _mutants() -> list[tuple[str, str, str]]:
         mutated = base.replace("England and Wales", place)
         mutants.append((f"law_{place.split()[-1].lower()}", mutated, expected))
 
-    # 5) Definition narrowed to marked-only — matches the REFUSED precedent P9.
+    # 5) Definition narrowed to marked-only - matches the REFUSED precedent P9.
     mutated = base.replace(
         ', whether orally, in writing or in any other form, that is marked confidential '
         'or would reasonably be considered confidential',
@@ -107,8 +107,8 @@ def run_mutations() -> tuple[list[str], str]:
 
     summary = (
         f"{len(mutants)} mechanically generated mutants of the clean contract; "
-        f"{hits}/{len(mutants)} land at their derived verdict. Misses are listed and kept — "
-        "they are calibration information, not embarrassments."
+        f"{hits}/{len(mutants)} land at their derived verdict. Misses are listed below "
+        "rather than removed from the set."
     )
     return lines, summary
 

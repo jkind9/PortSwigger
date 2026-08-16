@@ -3,9 +3,9 @@
 Three layers are scored separately, because they make different claims:
 - legal truth (expected_legal_overall): what a lawyer would say;
 - the deterministic layer (expected_deterministic_overall): what similarity +
-  bounds are documented to do — including the known party-swap miss;
-- with the local model (expected_with_llm): base verdicts plus escalate-only
-  second opinions, read from the committed run artifacts.
+  bounds are documented to do, including the known party-swap miss;
+- with the local model (expected_with_llm): initial verdicts plus
+  escalation-only model checks, read from the committed run artifacts.
 
 Usage: python evals/run_evals.py            (runs the pipeline in-process)
 """
@@ -91,12 +91,12 @@ def headline_metrics(results: dict[str, dict], annotations: dict[str, list[dict]
         det_overall[n] == g["expected_deterministic_overall"] for n, g in GROUND_TRUTH.items()
     )
 
-    # False greens measured against LEGAL truth — the honest headline.
+    # False greens measured against LEGAL truth: the headline safety number.
     m["false_greens_vs_legal"] = [
         n for n, g in GROUND_TRUTH.items()
         if g["expected_legal_overall"] != "GREEN" and det_overall[n] == "GREEN"
     ]
-    # ...and against wording deviations only (excludes the characterised probe).
+    # ...and against wording deviations only (excludes the documented probe).
     m["false_greens_vs_wording"] = [
         n for n in m["false_greens_vs_legal"] if "probe" not in GROUND_TRUTH[n]
     ]
@@ -133,12 +133,15 @@ def headline_metrics(results: dict[str, dict], annotations: dict[str, list[dict]
                 hits1 += 1
     m["expected_precedent_cited_top1"] = (hits1, total)
 
-    # Attention metric: clauses a human must read.
-    total_clauses = sum(len(r["clauses"]) for r in results.values())
+    # Attention metric: items a human must read, over all reviewable items.
+    # An item is a clause row or a structural finding (e.g. a deleted template
+    # clause), so findings count on both sides of the fraction.
+    total_findings = sum(len(r["findings"]) for r in results.values())
+    total_items = sum(len(r["clauses"]) for r in results.values()) + total_findings
     needs_reading = sum(
         1 for r in results.values() for c in r["clauses"] if c["rag"] != "GREEN"
-    ) + sum(len(r["findings"]) for r in results.values())
-    m["attention"] = (needs_reading, total_clauses)
+    ) + total_findings
+    m["attention"] = (needs_reading, total_items)
     return m
 
 
@@ -215,32 +218,33 @@ Mismatches: {len(mismatches)}{''.join(chr(10) + '- ' + x for x in mismatches)}
 | metric | result |
 |---|---|
 | deterministic overall verdicts correct | {m['deterministic_overall_correct']}/6 |
-| **false greens vs LEGAL truth** | **{len(m['false_greens_vs_legal'])}** — {m['false_greens_vs_legal'] or 'none'} |
-| false greens vs wording deviations (probe excluded) | {len(m['false_greens_vs_wording'])} — hard requirement 0 |
-| overall verdicts correct WITH local model (effective severity) | {m['with_llm_overall_correct']}/6 |
-| judge false escalations (vs clause ground truth) | {len(m['llm_false_escalations'])} — {m['llm_false_escalations'] or 'none'} |
+| **false greens vs LEGAL truth** | **{len(m['false_greens_vs_legal'])}** ({m['false_greens_vs_legal'] or 'none'}) |
+| false greens vs wording deviations (probe excluded) | {len(m['false_greens_vs_wording'])} (hard requirement: 0) |
+| overall verdicts correct WITH local model (review priority) | {m['with_llm_overall_correct']}/6 |
+| model-check false escalations (vs clause ground truth) | {len(m['llm_false_escalations'])} ({m['llm_false_escalations'] or 'none'}) |
 | expected precedent cited on ambers/refusals | {hits1}/{total_prec} |
-| clauses needing human attention | {needs} of {total} ({100 - round(100 * needs / total)}% need no reading) |
+| items needing human attention (clause rows + structural findings) | {needs} of {total} ({100 - round(100 * needs / total)}% need no reading) |
 
-## Honest failure analysis
+## Known limitations
 
-The one false green against legal truth is contract 04 — the single-word party-role swap.
-It is the characterised blind spot of similarity-based detection (documented in PLAN.md and
-pinned by a test): the change trips no wire and keeps similarity ~0.985. The escalate-only
-local-model judge catches it, which is why the with-LLM row above reaches 6/6. The number
-is reported against legal truth rather than excluded, because an evaluation that relabels
-its misses as expected successes is not an evaluation.
+The false green against legal truth is contract 04, the single-word party-role swap. Text
+similarity cannot see it: the change trips no keyword check and keeps similarity around
+0.985. This blind spot is documented in PLAN.md and pinned by a test. The local-model
+check catches it, which is why the with-model row above reaches 6/6. The miss is counted
+against legal truth rather than excluded, so the limitation stays visible in the headline
+number.
 
-The bounds layer's number/negation extraction is regex-level; anything it cannot parse
-lands RED (fail closed), so its failure mode is queue noise, never a wave-through.
+The rules that check numbers and negation in clause text are regular-expression level.
+Wording they cannot parse is routed to a human (RED), so their failure mode is extra
+review work, not a bad contract passing.
 
-One generated mutant also misses its derived verdict: `negation_dropped` (deleting "not"
-from "not disclose") lands AMBER instead of RED — the tripwire correctly forces a
-deviation, but retrieval then matches the disclosure-scope precedent and its bounds pass.
-The clause is still read by a human with a citation attached (never GREEN); ranking it
-below the true REDs is the cost. A semantic judge pass over deviations, not just
-cosmetic/amber clauses, is the plausible fix and is left as future work rather than
-patched to make this report clean.
+One generated mutant misses its derived verdict: `negation_dropped` (deleting "not" from
+"not disclose") lands AMBER instead of RED. The change is detected and forced to a
+deviation, but retrieval then matches the disclosure-scope precedent and its limits pass.
+The clause is still read by a human with a citation attached (never GREEN); the cost is
+that it ranks below the true REDs. Running the semantic model check over all deviations,
+not just near-identical and AMBER clauses, is the likely fix and is left as future work
+rather than patched to make this report clean.
 
 ## Threshold sensitivity
 
@@ -259,18 +263,18 @@ Cosmetic floor and alignment floor swept around their calibrated values
 {chr(10).join(mutation_lines)}
 ```
 
-## Mutation-testing receipts (test-suite rigour)
+## Deliberate-break checks (test-suite evidence)
 
-Deliberate code breaks made during development, each reverted after confirming the suite
+Code breaks made on purpose during development, each reverted after confirming the suite
 caught it:
 
-| stage | mutation | caught by |
+| stage | break | caught by |
 |---|---|---|
 | p1 | `normalise()` lower-cases text | test_case_is_preserved... (+4 more) |
 | p1 | clause-marker regex loses its line anchor | test_midline_number_period_does_not_split_a_clause |
-| p2 | tripwire check disabled | test_term_change_is_deviation... , test_inserted_negation_is_deviation |
+| p2 | keyword tripwire check disabled | test_term_change_is_deviation... , test_inserted_negation_is_deviation |
 | p3 | family-wide absolute prohibition check disabled | test_marked_only_definition_lands_red_citing_the_refusal |
-| p5 | ratchet severity comparison removed | test_attempted_downgrade_is_structurally_discarded, test_sideways_move_is_discarded |
+| p5 | escalation-only severity comparison removed | test_attempted_downgrade_is_structurally_discarded, test_sideways_move_is_discarded |
 """
 
 

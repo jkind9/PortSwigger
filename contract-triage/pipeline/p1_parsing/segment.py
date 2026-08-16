@@ -3,7 +3,7 @@
 A clause marker is a line starting "N. " (digits, period, whitespace). "1.1"
 sub-numbering and mid-line numbers ("limited to 100,000. More text") are not
 markers. Ordinal irregularities (gap, regression, duplicate, missing start)
-are recorded as anomalies — the clauses are still returned so the lawyer sees
+are recorded as anomalies - the clauses are still returned so the lawyer sees
 the document, but the anomaly disqualifies GREEN downstream.
 """
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Supports .txt and .docx (via python-docx, imported only when needed and loud
 when absent). Unknown extensions and empty files raise ParseError; an
-unrecognised document type is an anomaly, not an error — the document still
+unrecognised document type is an anomaly, not an error - the document still
 parses, but it can never be GREEN.
 """
 from __future__ import annotations

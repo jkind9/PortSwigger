@@ -3,7 +3,7 @@
 The transport is injectable (tests use fakes; nothing in the test suite talks
 to a network). Responses are cached by hash(model + prompt) under cache/, so
 a completed --llm run replays byte-identically on a machine without the model
-— the cache is a reproducibility mechanism, not a fallback that hides
+- the cache is a reproducibility mechanism, not a fallback that hides
 failures: with no cache entry AND no reachable Ollama, the run fails loudly.
 """
 from __future__ import annotations

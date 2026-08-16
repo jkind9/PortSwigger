@@ -1,8 +1,8 @@
-"""Stdlib TF-IDF vectors + cosine — the POC embedder behind VectorIndex.
+"""Stdlib TF-IDF vectors + cosine - the POC embedder behind VectorIndex.
 
 Deliberately boring: with a hard clause-family filter in front of it, retrieval
 ranks at most a handful of candidates, and lexical overlap is a sound signal
-for "same negotiation ask". The interface is the point — a neural embedding
+for "same negotiation ask". The interface is the point - a neural embedding
 model (sentence-transformers locally, OpenSearch k-NN in production) is a
 drop-in replacement.
 """

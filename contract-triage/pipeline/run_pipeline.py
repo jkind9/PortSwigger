@@ -1,8 +1,8 @@
 """Orchestrator: p1 -> p2 -> p3 -> p4 (+ p5 with --llm) over a contracts folder.
 
 Each stage writes its artifact under output/ so every intermediate is a file a
-reviewer can open. Deterministic by default; --llm adds the escalate-only
-judge and draft replies from a small local model via Ollama.
+reviewer can open. Deterministic by default; --llm adds the raise-only
+model check and draft replies from a small local model via Ollama.
 """
 from __future__ import annotations
 
@@ -61,7 +61,10 @@ def run(
             from pipeline.p5_llm_context import annotate_contract
 
             anns = annotate_contract(
-                result, template, model=model, cache_dir=cache_dir, transport=transport
+                result, template, model=model, cache_dir=cache_dir, transport=transport,
+                internal_names=tuple(
+                    p["counterparty"] for p in precedents if p.get("counterparty")
+                ),
             )
             annotations[result["contract"]] = anns
             _write_json(out_dir / "05_annotations" / f"{path.stem}.json", {"annotations": anns})
@@ -88,15 +91,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="gpt-oss:20b", help="Ollama model name")
     ap.add_argument(
         "--cache-dir", type=Path, default=None,
-        help="LLM response cache. Default: the committed synthetic-demo receipts "
-        "(fixtures/llm_receipts). Point this OUTSIDE the repo for real contracts — "
+        help="LLM response cache. Default: the committed synthetic-demo responses "
+        "(fixtures/llm_cache). Point this OUTSIDE the repo for real contracts; "
         "cached prompts contain contract text.",
     )
     args = ap.parse_args(argv)
 
     queue = run(args.data, args.out, llm=args.llm, model=args.model, cache_dir=args.cache_dir)
     for row in queue["queue"]:
-        second = f"  [second opinion: {row['second_opinion']}]" if row.get("second_opinion") else ""
+        second = f"  [model check raised to {row['second_opinion']}]" if row.get("second_opinion") else ""
         print(f"#{row['position']}  {row['overall']:<6}{second} {row['contract']}")
         for reason in row["reasons"]:
             print(f"     - {reason}")

@@ -104,7 +104,7 @@ class TestGoldenSamples:
         ]
 
     def test_renumbered_structural_probe_is_internally_consistent(self):
-        # Contract 05 deleted a clause and renumbered 1..9: p1 must NOT flag it —
+        # Contract 05 deleted a clause and renumbered 1..9: p1 must NOT flag it -
         # detecting the deletion is p2's diff-vs-template job, not segmentation's.
         doc = parse_document(SAMPLES / "05_stark_structural.txt")
         assert [c.ordinal for c in doc.clauses] == list(range(1, 10))

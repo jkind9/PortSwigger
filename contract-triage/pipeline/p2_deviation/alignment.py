@@ -1,5 +1,5 @@
 """Clause alignment: map each contract clause to its template counterpart by
-CONTENT, not ordinal — a renumbered document must still align. Greedy
+CONTENT, not ordinal - a renumbered document must still align. Greedy
 best-match: highest-similarity pairs claim their template clause first; a
 contract clause whose best available match is below the floor is unmatched
 (novel), and template clauses nobody claims are missing (possible deletion).

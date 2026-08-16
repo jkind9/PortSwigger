@@ -1,5 +1,5 @@
 """The bounds rules are the verdict layer. Every rule gets its pass, its
-violation, and its unparseable case — unparseable IS the safety property
+violation, and its unparseable case - unparseable IS the safety property
 (what the rules cannot read must not count as safe)."""
 import pytest
 
@@ -86,6 +86,15 @@ class TestArchivalCopies:
         r = check_bounds({"archival_copies_max": 1}, "may retain 99 copies of all materials")
         assert r.status == "violation"
 
+    def test_mixed_copy_counts_take_the_worst(self):
+        # An allowed count followed by a huge one must not pass on the first match.
+        r = check_bounds(
+            {"archival_copies_max": 1},
+            "may retain one archival copy and 99 backup copies of all materials",
+        )
+        assert r.status == "violation"
+        assert "99" in r.reason
+
     def test_no_copy_count_is_unparseable(self):
         r = check_bounds({"archival_copies_max": 1}, "may retain archival materials")
         assert r.status == "unparseable"
@@ -105,6 +114,15 @@ class TestFlowDown:
         r = check_bounds(self.BOUND, "may disclose to affiliates and subcontractors freely")
         assert r.status == "violation"
 
+    def test_negated_flow_down_wording_violates(self):
+        # The protective phrase is present but explicitly negated.
+        r = check_bounds(
+            self.BOUND,
+            "Representatives need not be bound by obligations no less protective "
+            "than those in this Agreement",
+        )
+        assert r.status == "violation"
+
     def test_unrecognised_policy_value_is_unparseable(self):
         r = check_bounds({"flow_down_required": "maybe"}, "any text")
         assert r.status == "unparseable"
@@ -122,6 +140,22 @@ class TestPerpetualSurvival:
     def test_perpetual_for_everything_violates(self):
         r = check_bounds(self.BOUND, "all obligations survive in perpetuity")
         assert r.status == "violation"
+
+    def test_all_information_including_trade_secrets_violates(self):
+        # "including trade secrets" marks a superset, not a restriction.
+        r = check_bounds(
+            self.BOUND,
+            "All Confidential Information, including trade secrets, survives in perpetuity",
+        )
+        assert r.status == "violation"
+
+    def test_nonrestrictive_trade_secret_mention_fails_closed(self):
+        # Trade secrets mentioned, but nothing limits the perpetual scope to them.
+        r = check_bounds(
+            self.BOUND,
+            "obligations survive in perpetuity; trade secrets are defined in clause 1",
+        )
+        assert r.status in ("unparseable", "violation")
 
     def test_no_perpetual_wording_is_unparseable(self):
         r = check_bounds(self.BOUND, "survive for three (3) years")

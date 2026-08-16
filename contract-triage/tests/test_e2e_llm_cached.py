@@ -1,6 +1,6 @@
-"""--llm end-to-end from the committed receipts, with a transport that makes
-any network attempt a test failure. Proves the reviewer's offline replay
-claim, the party-swap effective RED, and injection immunity — using only what
+"""--llm end-to-end from the committed cached responses, with a transport
+that makes any network attempt a test failure. Proves the offline replay
+claim, the party-swap raised-to-RED, and injection immunity, using only what
 ships in the zip."""
 from pathlib import Path
 
@@ -9,13 +9,13 @@ import pytest
 from pipeline.run_pipeline import run
 
 REPO = Path(__file__).parent.parent
-RECEIPTS = REPO / "fixtures" / "llm_receipts"
+CACHE = REPO / "fixtures" / "llm_cache"
 
 
 def _no_network_transport(payload):
     raise AssertionError(
-        f"network transport invoked — cache miss for model {payload['model']!r}. "
-        "The committed fixtures/llm_receipts must cover the full --llm run."
+        f"network transport invoked: cache miss for model {payload['model']!r}. "
+        "The committed fixtures/llm_cache must cover the full --llm run."
     )
 
 
@@ -25,20 +25,20 @@ def llm_queue(tmp_path_factory):
     queue = run(
         REPO / "data", out,
         llm=True, model="gpt-oss:20b",
-        cache_dir=RECEIPTS, transport=_no_network_transport,
+        cache_dir=CACHE, transport=_no_network_transport,
     )
     return queue, out
 
 
 class TestCachedLlmEndToEnd:
-    def test_replays_entirely_from_committed_receipts(self, llm_queue):
+    def test_replays_entirely_from_committed_cache(self, llm_queue):
         queue, _ = llm_queue  # arriving here at all proves zero transport calls
         assert len(queue["queue"]) == 6
 
     def test_party_swap_probe_is_effectively_red_and_promoted(self, llm_queue):
         queue, _ = llm_queue
         row = next(r for r in queue["queue"] if r["contract"] == "04_initrode_party_swap.txt")
-        assert row["overall"] == "GREEN"  # base verdict honest
+        assert row["overall"] == "GREEN"  # initial verdict unchanged
         assert row["second_opinion"] == "RED"  # judge caught the swap
         amber_pos = next(
             r["position"] for r in queue["queue"] if r["contract"] == "02_globex_redlines.txt"
@@ -86,9 +86,37 @@ class TestCachedLlmEndToEnd:
         ]
         assert escalations == [("04_initrode_party_swap.json", 3)]
 
-    def test_report_shows_base_and_effective_verdicts(self, llm_queue):
+    def test_report_shows_initial_result_and_review_priority(self, llm_queue):
         _, out = llm_queue
         report = (out / "queue_report.html").read_text(encoding="utf-8")
-        assert "Base:" in report and "Effective triage:" in report
+        assert "Initial result:" in report and "Review priority:" in report
         assert "Suggested reply" in report
-        assert "Second opinion → RED" in report
+        assert "Additional model check, clause 3: raised to RED" in report
+
+    def test_drafts_contain_no_internal_references(self, llm_queue):
+        # Draft wording is written to be sent to a counterparty: no precedent
+        # IDs, no other customer's name, no internal negotiation dates.
+        import json
+        import re
+
+        _, out = llm_queue
+        internal_names = [
+            p["counterparty"]
+            for p in json.loads(
+                (REPO / "data" / "precedents.json").read_text(encoding="utf-8")
+            )
+            if p.get("counterparty")
+        ]
+        drafts = [
+            (path.name, a["body"])
+            for path in (out / "05_annotations").glob("*.json")
+            for a in json.loads(path.read_text(encoding="utf-8"))["annotations"]
+            if a["kind"] == "draft"
+        ]
+        assert drafts  # the sample set produces at least the four globex/umbrella drafts
+        for name, body in drafts:
+            assert not re.search(r"\bP\d+\b", body), (name, body)
+            assert "precedent" not in body.lower(), (name, body)
+            assert not re.search(r"\b\d{4}[-‑]\d{2}[-‑]\d{2}\b", body), (name, body)
+            for internal in internal_names:
+                assert internal not in body, (name, internal, body)

@@ -40,7 +40,7 @@ class TestGreenPreconditions:
         assert art["missing_template_clauses"] == [5]
 
     def test_party_swap_probe_passes_the_deterministic_gate(self):
-        # The characterised blind spot, pinned: contract 04 greens
+        # The documented blind spot, pinned: contract 04 greens
         # deterministically; only the p5 judge can catch it.
         art = _artifact("04_initrode_party_swap.txt")
         assert art["green_preconditions_met"] is True

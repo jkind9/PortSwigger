@@ -74,7 +74,7 @@ class TestGlobexKnownDeviations:
 
     def test_cap_raise_cites_the_raise_precedent_not_the_lowering_distractor(self):
         # Globex raises the cap 100k -> 250k. P8 (a LOWERED cap) is textually
-        # close — direction-aware re-ranking must put P3 (the raise) first, so
+        # close - direction-aware re-ranking must put P3 (the raise) first, so
         # the citation and the drafted reply argue the right way round.
         row = _row(_matches("02_globex_redlines.txt"), 7)
         assert row["retrieved"][0]["precedent"] == "P3"

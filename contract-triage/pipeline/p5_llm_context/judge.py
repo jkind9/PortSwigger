@@ -1,10 +1,9 @@
-"""Escalate-only judge: a semantic second opinion that can add caution,
-never remove it.
+"""Raise-only judge: a semantic check that can add caution, never remove it.
 
-The ratchet is structural, not prompt-deep: whatever the model says, the ONLY
-action this module can take is to raise a verdict. A response proposing a
+The one-way rule is structural, not prompt-deep: whatever the model says, the
+ONLY action this module can take is to raise a verdict. A response proposing a
 downgrade, a malformed response, or injected instructions inside the contract
-text all land in the same place — no change to the deterministic verdict
+text all land in the same place - no change to the deterministic verdict
 (plus an error annotation when the response was unusable).
 """
 from __future__ import annotations
@@ -42,6 +41,17 @@ def _extract_json(text: str) -> dict:
     return json.loads(match.group(0))
 
 
+def _parse_escalate_flag(value) -> bool:
+    """Strict boolean parse. bool("false") is True in Python, so a model that
+    quotes its booleans must not be read as requesting an escalation; anything
+    other than a boolean or the strings "true"/"false" is unusable output."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+        return value.strip().lower() == "true"
+    raise ValueError(f"escalate flag is not a boolean: {value!r}")
+
+
 def judge_clause(
     client: OllamaClient,
     template_text: str,
@@ -52,7 +62,7 @@ def judge_clause(
 ) -> dict | None:
     """Returns an escalation or judge_error annotation, or None (no change).
     Structurally incapable of lowering a verdict. For AMBER clauses,
-    known_reason tells the judge which deviation is already accounted for —
+    known_reason tells the judge which deviation is already accounted for -
     without it, the judge re-flags the very change the precedent match
     already cleared (observed with gpt-oss:20b: every amber escalated)."""
     if current_rag == "RED":
@@ -75,7 +85,7 @@ def judge_clause(
     raw = client.chat(prompt)
     try:
         verdict = _extract_json(raw)
-        escalate = bool(verdict["escalate"])
+        escalate = _parse_escalate_flag(verdict["escalate"])
         to = str(verdict.get("to", "")).upper()
         reason = str(verdict.get("reason", "")).strip()
     except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
@@ -89,7 +99,7 @@ def judge_clause(
     if not escalate:
         return None
     if to not in _SEVERITY or _SEVERITY[to] <= _SEVERITY[current_rag]:
-        # The ratchet: a downgrade or sideways move is discarded no matter
+        # The one-way rule: a downgrade or sideways move is discarded no matter
         # how persuasive the reason text is.
         return None
     return {"ordinal": ordinal, "kind": "escalation", "escalated_to": to, "body": reason}

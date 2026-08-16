@@ -13,7 +13,7 @@
       ],
       "bounds_check": "violation",
       "rag": "RED",
-      "reason": "[P9] matches a previously REFUSED ask \u2014 counter per precedent",
+      "reason": "[P9] matches a previously REFUSED ask; counter per precedent",
       "suggested_response": null
     }
   ]
