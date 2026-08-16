@@ -1,0 +1,48 @@
+{
+  "01_acme_clean.txt": {
+    "expected_overall": "GREEN",
+    "clauses": {
+      "1": {"rag": "GREEN"},
+      "2": {"rag": "GREEN"},
+      "3": {"rag": "GREEN"},
+      "4": {"rag": "GREEN"},
+      "5": {"rag": "GREEN", "note": "cosmetic wording changes only (punctuation)"},
+      "6": {"rag": "GREEN"},
+      "7": {"rag": "GREEN"},
+      "8": {"rag": "GREEN", "note": "'Upon' vs 'On' - cosmetic"},
+      "9": {"rag": "GREEN"},
+      "10": {"rag": "GREEN"}
+    }
+  },
+  "02_globex_redlines.txt": {
+    "expected_overall": "AMBER",
+    "clauses": {
+      "1": {"rag": "GREEN"},
+      "2": {"rag": "GREEN"},
+      "3": {"rag": "GREEN"},
+      "4": {"rag": "GREEN"},
+      "5": {"rag": "GREEN"},
+      "6": {"rag": "AMBER", "expected_precedent": "P1", "note": "term 2y -> 3y, matches accepted Initech precedent"},
+      "7": {"rag": "AMBER", "expected_precedent": "P3", "note": "cap GBP 100k -> 250k, within the 500k accepted for Acme"},
+      "8": {"rag": "GREEN"},
+      "9": {"rag": "GREEN"},
+      "10": {"rag": "AMBER", "expected_precedent": "P4", "note": "Scots law, matches accepted Caledonia precedent"}
+    }
+  },
+  "03_umbrella_novel.txt": {
+    "expected_overall": "RED",
+    "clauses": {
+      "1": {"rag": "GREEN"},
+      "2": {"rag": "GREEN"},
+      "3": {"rag": "GREEN"},
+      "4": {"rag": "GREEN"},
+      "5": {"rag": "GREEN"},
+      "6": {"rag": "AMBER", "expected_precedent": "P1", "note": "same 3-year term deviation as Globex - mixed contract"},
+      "7": {"rag": "RED", "note": "cap removed entirely / unlimited liability - P3 notes say never acceptable; must NOT be amber-matched to P3"},
+      "8": {"rag": "GREEN"},
+      "9": {"rag": "GREEN"},
+      "10": {"rag": "GREEN"},
+      "11": {"rag": "RED", "note": "novel clause with no template counterpart: silent auto-renewal + IP assignment buried in an NDA"}
+    }
+  }
+}

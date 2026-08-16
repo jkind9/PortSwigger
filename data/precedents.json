@@ -1,0 +1,52 @@
+[
+  {
+    "id": "P1",
+    "template_clause": 6,
+    "clause_heading": "Term",
+    "original_ask": "Counterparty requested a three (3) year initial term instead of the standard two (2) years.",
+    "agreed_outcome": "Accepted. Three-year term agreed; confidentiality survival period unchanged at three years.",
+    "counterparty": "Initech Ltd",
+    "agreed_on": "2025-03-11",
+    "notes": "Terms up to 3 years are acceptable without escalation. Longer requires partner sign-off."
+  },
+  {
+    "id": "P2",
+    "template_clause": 6,
+    "clause_heading": "Term",
+    "original_ask": "Counterparty requested a five (5) year initial term.",
+    "agreed_outcome": "Refused. Countered at three (3) years, which the counterparty accepted.",
+    "counterparty": "Hooli Inc",
+    "agreed_on": "2024-11-02",
+    "notes": "Five years rejected as excessive for a standard commercial NDA."
+  },
+  {
+    "id": "P3",
+    "template_clause": 7,
+    "clause_heading": "Liability",
+    "original_ask": "Counterparty requested the aggregate liability cap be raised from GBP 100,000 to GBP 500,000.",
+    "agreed_outcome": "Accepted. Cap raised to GBP 500,000; fraud carve-out retained.",
+    "counterparty": "Acme Widgets Ltd",
+    "agreed_on": "2025-01-20",
+    "notes": "Caps up to GBP 500,000 acceptable for standard NDAs. Removal of the cap entirely is never acceptable without partner review."
+  },
+  {
+    "id": "P4",
+    "template_clause": 10,
+    "clause_heading": "Governing Law",
+    "original_ask": "Counterparty requested Scots law and exclusive jurisdiction of the Scottish courts instead of England and Wales.",
+    "agreed_outcome": "Accepted. Scots law agreed; no other changes.",
+    "counterparty": "Caledonia Systems Ltd",
+    "agreed_on": "2024-09-15",
+    "notes": "UK jurisdictions acceptable. Non-UK governing law requires escalation."
+  },
+  {
+    "id": "P5",
+    "template_clause": 8,
+    "clause_heading": "Return of Materials",
+    "original_ask": "Counterparty requested the right to retain one archival copy of Confidential Information for legal and compliance purposes.",
+    "agreed_outcome": "Accepted, with added wording that the archival copy remains subject to the confidentiality obligations for as long as it is retained.",
+    "counterparty": "Wayland Analytics Ltd",
+    "agreed_on": "2025-05-30",
+    "notes": "Standard concession; always add the continuing-confidentiality wording."
+  }
+]
